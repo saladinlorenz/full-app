@@ -1,0 +1,21 @@
+{
+  "name": "my-full-app",
+  "version": "1.0.0",
+  "description": "A portal where the LLM pilots all your local apps: chat, code, PDF editing, video creation, and more — all through a single gateway with queued request processing.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "python scripts/check_system.py",
+    "test:full": "python scripts/check_system.py --full",
+    "test:portal": "node --test smoke/test_portal_request.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@miniverse/server": "^0.2.8"
+  }
+}

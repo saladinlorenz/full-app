@@ -1,0 +1,20 @@
+# Chat2API (Electron) : commande et activation viennent de config.yaml
+id: chat2api
+name: Chat2API
+type: process
+enabled: true
+port: 8082
+description: Passerelle Electron vers les interfaces de chat (jamais le port 8080).
+adapter: builtin
+health:
+  endpoint: http://127.0.0.1:8082/health
+  timeout_seconds: 5
+lifecycle:
+  order: 6
+  wave: 1
+  builtin: true
+  timeout_s: 120
+  optional: true
+  required_file: "E:/apps/Chat2API/package.json"
+capacities:
+  - name: chat2api

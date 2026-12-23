@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDFSurgeon — local PDF editor</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="http://127.0.0.1:8000/theme/theme.css">
+<style>
+/* Variante d'accent PDFSurgeon : fonds/textes partagées (theme.css),
+   accent bleu conservé. */
+:root {
+  --accent: #3ea6ff;
+  --accent2: #2b8fe0;
+  --accent-strong: #2b8fe0;
+  --accent-ink: #04121f;
+}
+</style>
+</head>
+<body>
+
+<!-- ================= capability banner ================= -->
+<div id="banner" class="banner hidden"></div>
+
+<!-- ======================= top bar ====================== -->
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🩺</span>
+    <span class="name">PDFSurgeon</span>
+    <span class="tag">local · offline · no limits</span>
+  </div>
+  <div class="top-actions">
+    <button id="btn-open" class="btn primary">Open PDF</button>
+    <input type="file" id="file-input" accept="application/pdf,.pdf" hidden>
+    <button id="btn-download" class="btn" disabled>⬇ Download</button>
+    <button id="btn-undo" class="btn ghost" disabled title="Undo (Ctrl+Z)">↶</button>
+    <button id="btn-redo" class="btn ghost" disabled title="Redo (Ctrl+Y)">↷</button>
+    <span id="doc-name" class="doc-name"></span>
+    <button id="btn-close" class="btn ghost" disabled title="Close document">✕</button>
+  </div>
+</header>
+
+<!-- ==================== welcome screen =================== -->
+<section id="welcome" class="welcome">
+  <div id="dropzone" class="dropzone" tabindex="0">
+    <div class="dz-icon">📄</div>
+    <h1>Drop a PDF here</h1>
+    <p>or click <b>Open PDF</b> — everything stays on this machine</p>
+    <ul class="dz-features">
+      <li>Arabic &amp; RTL text editing that actually shapes</li>
+      <li>Scanned pages: click a word, type a replacement</li>
+      <li>Batch find/replace across many files</li>
+      <li>No account, no upload, no watermark, no page limit</li>
+    </ul>
+  </div>
+  <div id="welcome-status" class="welcome-status"></div>
+</section>
+
+<!-- ====================== workspace ====================== -->
+<main id="app" class="app hidden">
+
+  <!-- ---------- left sidebar ---------- -->
+  <aside class="sidebar">
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="pages">Pages</button>
+      <button class="tab" data-tab="search">Search</button>
+      <button class="tab" data-tab="marks">Marks</button>
+      <button class="tab" data-tab="fields">Fields</button>
+      <button class="tab" data-tab="tools">Tools</button>
+      <button class="tab" data-tab="security">Security</button>
+      <button class="tab" data-tab="batch">Batch</button>
+    </nav>
+
+    <!-- Pages -->
+    <div class="tab-body" id="tab-pages">
+      <div class="row wrap" id="page-actions">
+        <button class="btn small" data-act="rotate" data-delta="-90" title="Rotate left">⟲</button>
+        <button class="btn small" data-act="rotate" data-delta="90" title="Rotate right">⟳</button>
+        <button class="btn small" data-act="duplicate" title="Duplicate selected">⧉</button>
+        <button class="btn small" data-act="insert_blank" title="Insert blank page">＋ blank</button>
+        <button class="btn small danger" data-act="delete" title="Delete selected">🗑</button>
+      </div>
+      <div id="page-list" class="page-list"></div>
+    </div>
+
+    <!-- Search & replace -->
+    <div class="tab-body hidden" id="tab-search">
+      <label class="field">
+        <span>Find</span>
+        <input id="q-find" type="text" dir="auto" placeholder="text to search…">
+      </label>
+      <label class="field">
+        <span>Replace with</span>
+        <input id="q-replace" type="text" dir="auto" placeholder="replacement…">
+      </label>
+      <div class="opts">
+        <label><input type="checkbox" id="opt-arabic" checked> Arabic folding<br><small>ignores harakat, alef variants, ٢٠٢٦=2026</small></label>
+        <label><input type="checkbox" id="opt-accents"> Ignore accents<br><small>«etat» finds «état»</small></label>
+        <label><input type="checkbox" id="opt-word"> Whole word</label>
+        <label><input type="checkbox" id="opt-case"> Case sensitive</label>
+        <label><input type="checkbox" id="opt-regex"> Regular expression</label>
+      </div>
+      <div class="row">
+        <button id="btn-find" class="btn">Find</button>
+        <button id="btn-replace-preview" class="btn">Preview</button>
+        <button id="btn-replace-all" class="btn primary">Replace all</button>
+      </div>
+      <div id="find-summary" class="muted"></div>
+      <div id="find-results" class="find-results"></div>
+    </div>
+
+    <!-- Marks (annotations) -->
+    <div class="tab-body hidden" id="tab-marks">
+      <div class="row wrap" id="mark-colors">
+        <button class="swatch active" data-color="yellow" style="--c:#ffe03a"></button>
+        <button class="swatch" data-color="green" style="--c:#40d974"></button>
+        <button class="swatch" data-color="pink" style="--c:#ff73a8"></button>
+        <button class="swatch" data-color="blue" style="--c:#59a7ff"></button>
+      </div>
+      <label class="field">
+        <span>Note / stamp text</span>
+        <input id="mark-text" type="text" dir="auto" placeholder="comment, APPROVED…">
+      </label>
+      <div class="row wrap">
+        <button class="btn small" data-tool="highlight">Highlight</button>
+        <button class="btn small" data-tool="note">Note</button>
+        <button class="btn small" data-tool="rect">Rectangle</button>
+        <button class="btn small" data-tool="line">Line</button>
+        <button class="btn small" data-tool="stamp">Stamp</button>
+        <button class="btn small" data-tool="freetext">Text box</button>
+      </div>
+      <p class="hint">Pick a tool, then drag on the page. Notes drop where you click.</p>
+      <div class="row">
+        <button id="btn-search-highlight" class="btn small">Highlight all found</button>
+      </div>
+      <h4>On this page</h4>
+      <div id="annot-list" class="annot-list"></div>
+    </div>
+
+    <!-- Fields -->
+    <div class="tab-body hidden" id="tab-fields">
+      <div id="field-list" class="field-list"><p class="muted">No form fields.</p></div>
+      <div class="row"><button id="btn-fields-save" class="btn primary">Save field values</button></div>
+    </div>
+
+    <!-- Tools -->
+    <div class="tab-body hidden" id="tab-tools">
+      <h4>Pages</h4>
+      <div class="row wrap">
+        <button class="btn small" data-act="move_up">Move up ↑</button>
+        <button class="btn small" data-act="move_down">Move down ↓</button>
+        <button class="btn small" data-act="flatten">Flatten selected</button>
+        <button class="btn small" data-act="extract">Extract selected</button>
+      </div>
+      <h4>Merge files into this one</h4>
+      <input type="file" id="merge-files" accept="application/pdf,.pdf" multiple>
+      <h4>Optimise size</h4>
+      <label class="field"><span>Image DPI cap</span>
+        <input id="opt-dpi" type="number" value="150" min="72" max="600"></label>
+      <label class="field"><span>JPEG quality</span>
+        <input id="opt-quality" type="number" value="80" min="30" max="100"></label>
+      <label class="field"><span>Embed subset fonts</span>
+        <input id="opt-subset" type="checkbox" checked></label>
+      <div class="row"><button id="btn-optimize" class="btn primary">Optimise document</button></div>
+      <div id="optimize-report" class="muted"></div>
+      <h4>Document</h4>
+      <div id="doc-stats" class="stats"></div>
+    </div>
+
+    <!-- Security -->
+    <div class="tab-body hidden" id="tab-security">
+      <div id="security-state" class="stats"></div>
+      <h4>Encrypt (AES-256)</h4>
+      <label class="field"><span>User password</span>
+        <input id="enc-user" type="password" autocomplete="new-password"></label>
+      <label class="field"><span>Owner password (optional)</span>
+        <input id="enc-owner" type="password" autocomplete="new-password"></label>
+      <div class="row"><button id="btn-encrypt" class="btn primary">Encrypt</button></div>
+      <h4>Decrypt</h4>
+      <label class="field"><span>Password</span>
+        <input id="dec-pw" type="password"></label>
+      <div class="row"><button id="btn-decrypt" class="btn">Decrypt</button></div>
+      <h4>Sanitise (privacy)</h4>
+      <div class="opts">
+        <label><input type="checkbox" id="sn-js" checked> Remove JavaScript &amp; OpenAction</label>
+        <label><input type="checkbox" id="sn-meta" checked> Clear metadata (author, dates…)</label>
+        <label><input type="checkbox" id="sn-emb" checked> Remove embedded files</label>
+        <label><input type="checkbox" id="sn-links"> Remove link annotations</label>
+      </div>
+      <div class="row"><button id="btn-sanitize" class="btn primary">Sanitise document</button></div>
+      <div id="sanitize-report" class="muted"></div>
+      <h4>Set metadata</h4>
+      <label class="field"><span>Title</span><input id="md-title" type="text"></label>
+      <label class="field"><span>Author</span><input id="md-author" type="text"></label>
+      <div class="row"><button id="btn-metadata" class="btn">Apply metadata</button></div>
+    </div>
+
+    <!-- Batch -->
+    <div class="tab-body hidden" id="tab-batch">
+      <p class="hint">Run find/replace over many files at once, then download a ZIP.</p>
+      <input type="file" id="batch-files" accept="application/pdf,.pdf" multiple>
+      <label class="field"><span>Find</span>
+        <input id="batch-find" type="text" dir="auto"></label>
+      <label class="field"><span>Replace with</span>
+        <input id="batch-replace" type="text" dir="auto"></label>
+      <div class="opts">
+        <label><input type="checkbox" id="batch-arabic" checked> Arabic folding</label>
+        <label><input type="checkbox" id="batch-accents"> Ignore accents</label>
+        <label><input type="checkbox" id="batch-word"> Whole word</label>
+      </div>
+      <div class="row"><button id="btn-batch" class="btn primary">Run on selected files</button></div>
+      <div id="batch-progress" class="progress hidden"><div class="bar"></div><span class="label"></span></div>
+      <a id="batch-download" class="btn hidden" href="#">⬇ Download results</a>
+      <div id="batch-report" class="find-results"></div>
+    </div>
+  </aside>
+
+  <!-- ---------- viewer ---------- -->
+  <section class="viewer">
+    <div class="viewer-toolbar">
+      <div class="tools" id="tools">
+        <button class="tool active" data-tool="text" title="Click a word to edit it">✏️ Text</button>
+        <button class="tool" data-tool="box" title="Drag a box over scanned text">🔍 Scan box</button>
+        <button class="tool" data-tool="pan" title="Just move around">🖐 Pan</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn small" id="btn-prev" title="Previous page">‹</button>
+      <span class="page-ind" id="page-ind">–</span>
+      <button class="btn small" id="btn-next" title="Next page">›</button>
+      <div class="spacer"></div>
+      <button class="btn small" id="btn-zoom-out">−</button>
+      <span class="zoom-ind" id="zoom-ind">fit</span>
+      <button class="btn small" id="btn-zoom-in">＋</button>
+      <button class="btn small" id="btn-zoom-reset">⤢</button>
+      <div class="spacer"></div>
+      <button class="btn small" id="btn-run-ocr" title="OCR this page">OCR</button>
+    </div>
+    <div class="viewer-stage" id="stage">
+      <div class="page-wrap" id="page-wrap">
+        <img id="page-img" alt="page preview">
+        <canvas id="overlay"></canvas>
+        <div class="sel hidden" id="selection"></div>
+      </div>
+      <div class="stage-empty" id="stage-empty">Open a PDF to begin</div>
+    </div>
+  </section>
+
+  <!-- ---------- right panel ---------- -->
+  <aside class="panel">
+    <!-- empty state -->
+    <div id="panel-empty" class="panel-empty">
+      <p>Click text with the <b>✏️ Text</b> tool to edit it, or drag a box with <b>🔍 Scan box</b> on a scanned page.</p>
+      <p class="muted">Tip: use <b>OCR</b> first on scans — you can then click recognised words.</p>
+    </div>
+
+    <!-- native text editor -->
+    <div id="panel-text" class="hidden">
+      <h3>Edit text <span class="pill" id="text-kind">word</span></h3>
+      <div class="seg" id="text-mode">
+        <button class="active" data-mode="word">Word</button>
+        <button data-mode="line">Whole line</button>
+      </div>
+      <label class="field">
+        <span>Replacement</span>
+        <textarea id="text-input" rows="3" dir="auto"></textarea>
+      </label>
+      <label class="field">
+        <span>Alignment</span>
+        <select id="text-align">
+          <option value="">auto</option>
+          <option value="left">left</option>
+          <option value="center">center</option>
+          <option value="right">right</option>
+        </select>
+      </label>
+      <label class="opt-inline"><input type="checkbox" id="text-rgfx"> also remove graphics in the line</label>
+      <div class="row">
+        <button id="btn-text-apply" class="btn primary">Apply</button>
+        <button id="btn-text-cancel" class="btn">Cancel</button>
+      </div>
+      <div id="text-info" class="muted"></div>
+      <div id="text-warnings" class="warnings"></div>
+      <details class="lines-list">
+        <summary>All lines on this page</summary>
+        <div id="line-list"></div>
+      </details>
+    </div>
+
+    <!-- scan editor -->
+    <div id="panel-scan" class="hidden">
+      <h3>Scan edit <span class="pill" id="scan-box-label">box</span></h3>
+      <label class="field">
+        <span>Mode</span>
+        <select id="scan-mode">
+          <option value="replace">Replace text</option>
+          <option value="erase">Erase (fill background)</option>
+          <option value="inpaint">Inpaint (reconstruct)</option>
+          <option value="clone">Clone nearby paper</option>
+          <option value="whiteout">Whiteout rectangle</option>
+          <option value="paste">Paste patch</option>
+        </select>
+      </label>
+      <label class="field" id="scan-text-field">
+        <span>New text</span>
+        <textarea id="scan-text" rows="3" dir="auto" placeholder="النص الجديد / nouveau texte"></textarea>
+      </label>
+      <div class="opts">
+        <label><input type="checkbox" id="scan-blend" checked> Blend into the scan<br>
+          <small>matches blur, grain, skew &amp; ink colour</small></label>
+        <label><input type="checkbox" id="scan-layer" checked> Keep searchable text layer</label>
+      </div>
+      <label class="field"><span>Languages</span>
+        <select id="scan-langs">
+          <option value="ara+fra">Arabic + French (ara+fra)</option>
+          <option value="ara">Arabic only</option>
+          <option value="fra">French only</option>
+          <option value="eng">English only</option>
+        </select>
+      </label>
+      <label class="field"><span>OCR engine</span>
+        <select id="scan-engine"><option value="">auto</option></select>
+      </label>
+      <div class="row wrap">
+        <button id="btn-scan-apply" class="btn primary">Apply</button>
+        <button id="btn-scan-ocr" class="btn">OCR selection</button>
+        <button id="btn-scan-cancel" class="btn">Cancel</button>
+      </div>
+      <div id="scan-warnings" class="warnings"></div>
+      <h4>Words found</h4>
+      <div id="scan-words" class="word-chips"><span class="muted">Run OCR to list words.</span></div>
+    </div>
+  </aside>
+</main>
+
+<!-- password prompt -->
+<div id="pw-modal" class="modal hidden">
+  <div class="modal-card">
+    <h3>Protected document</h3>
+    <p>This PDF requires a password to open.</p>
+    <input id="pw-input" type="password" placeholder="Password">
+    <div class="row">
+      <button id="pw-ok" class="btn primary">Unlock</button>
+      <button id="pw-cancel" class="btn">Cancel</button>
+    </div>
+    <div id="pw-error" class="warnings"></div>
+  </div>
+</div>
+
+<!-- confirm modal -->
+<div id="confirm-modal" class="modal hidden">
+  <div class="modal-card">
+    <h3 id="confirm-title">Confirm</h3>
+    <p id="confirm-text"></p>
+    <div class="row">
+      <button id="confirm-ok" class="btn danger-bg">Yes</button>
+      <button id="confirm-cancel" class="btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<footer id="status" class="statusbar">Ready</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

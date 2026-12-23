@@ -1,0 +1,90 @@
+# Manifest d'intégration pour Marketing-Agent-OS-main
+# Source unique de vérité : l'orchestrateur gateway lit ce fichier.
+
+id: Marketing-Agent-OS
+name: Marketing-Agent-OS - Système multi-scripts marketing
+type: http
+description: |
+  Système de scripts marketing multiples pour la création de contenu,
+  la planification de posts et l'analyse de performances.
+start_cmd: python server.py --LLM_BASE_URL http://127.0.0.1:8000
+stop_cmd: curl -X POST http://127.0.0.1:3006/api/agent/stop --data '{}'
+restart_cmd: curl -X POST http://127.0.0.1:3006/api/agent/stop && sleep 2 && python server.py --LLM_BASE_URL http://127.0.0.1:8000
+work_dir: integrations/Marketing-Agent-OS-main
+port: 3006
+llm_base_url: "http://127.0.0.1:8000"
+shared_dir: shared/marketing_agents
+
+# Santé : endpoint + code attendu + délai d'attente
+health:
+  endpoint: http://127.0.0.1:3006/api/Marketing-Agent-OS/status
+  method: GET
+  expected_status: 200
+  timeout_seconds: 5
+  expected_json_keys: ["status", "active_scripts", "total_posts"]
+
+# Capacités (actions avec schéma JSON Schema)
+capacities:
+  - name: create_draft
+    description: Créer un brouillon de contenu marketing
+    risk: write_reversible
+    schema:
+      type: object
+      required: [topic, channel]
+      properties:
+        topic:
+          type: string
+          description: Sujet du contenu
+        channel:
+          type: string
+          description: Canal de diffusion (twitter, linkedin, etc.)
+        tone:
+          type: string
+          description: Ton du contenu (professionnel, décontracté, etc.)
+        word_count:
+          type: integer
+          description: Nombre de mots visé (optionnel)
+    typical_duration_seconds: 10
+    risk: write_reversible
+
+  - name: get_status
+    description: Récupérer l'état du service Marketing-Agent-OS
+    risk: read
+    schema:
+      type: object
+      properties:
+        status:
+          type: string
+          description: État du service
+        active_scripts:
+          type: integer
+          description: Nombre de scripts en cours d'exécution
+    typical_duration_seconds: 2
+    risk: read
+
+  - name: list_posts
+    description: Lister les posts planifiés/publiés
+    risk: read
+    schema:
+      type: object
+      properties:
+        posts:
+          type: array
+          description: Liste des posts
+    typical_duration_seconds: 2
+    risk: read
+
+# Approbation requise
+approval_required:
+  - create_draft
+
+# Dépendances
+dependencies:
+  - gateway (port 8000, LLM_BASE_URL)
+
+# Notes
+notes: |
+  - Dépôt en lecture seule ; wrapper server.py à créer
+  - Doit lire LLM_BASE_URL depuis l'environnement
+  - Écriture réservée au dossier shared/marketing_agents/
+  - Système multi-scripts avec options de planification

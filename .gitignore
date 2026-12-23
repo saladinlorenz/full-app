@@ -1,0 +1,93 @@
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+.pytest-tmp/
+
+# --- Secrets (jamais commités) ---
+.env
+
+# --- Binaires et modèles (règle : ne jamais déplacer/copier les .gguf ni llama.cpp) ---
+*.gguf
+llama_bin/
+
+# --- Node ---
+node_modules/
+
+# --- Données runtime / bases ---
+gateway/jobs.db
+gateway/.gateway.lock
+*.db
+pc_app/data/
+pc_app/workspace/
+coderr/local-dev-agent/workspace/
+
+# --- Fichiers utilisateurs (PDF scannés à la racine) ---
+edit pdf/*.pdf
+
+# --- youtube_clipper a son propre dépôt git (historique existant) ---
+youtube/youtube_clipper/
+
+# --- Builds ---
+pc_app/build/
+pc_app/dist/
+*.tmp
+
+# --- Sauvegardes locales et corbeille (jamais versionnées) ---
+_sauvegardes/
+_corbeille/
+
+# --- Environnements virtuels embarqués par les apps ---
+pc_app/.aider-venv/
+*-venv/
+
+# --- Logs ---
+*.log
+
+# --- Quarantaine locale et archives de nettoyage (preuves sur disque) ---
+_corbeille/
+runtime/archive/
+
+# --- Dépôts de référence téléchargés (lecture seule, jamais exécutés) ---
+app a integrer/
+
+# --- Artefacts générés lourds (médias produits, uploads, état runtime) ---
+shared/uploads/
+shared/pdf/
+shared/video/*.mp4
+shared/video/projects/
+runtime/*.db
+runtime/*.lock
+runtime/*.pid
+runtime/supervisor_state.json
+
+# --- Données runtime des missions (miroirs générés depuis agent.db) ---
+shared/missions/
+
+# --- Publications générées par le circuit brouillon -> validé -> publié ---
+shared/publications/
+# FreeLLMAPI : coffre local (clés providers chiffrées + DB d'usage) — jamais en git.
+freellmapi/data/
+freellmapi/.venv/
+# Postiz : DB locale + médias uploadés — hors git.
+postiz/postiz.db*
+postiz/uploads/
+# Dépôts temporaires de clés (ingestion puis déchiquetage) — jamais en git.
+cles-api*.txt
+ok_api.txt
+cles-inventaire*
+*_inventaire*.txt
+
+secrets-*.txt
+
+# --- Fichiers générés par l'app (états, logs, sorties, preuves) : jamais poussés ---
+runtime/
+shared/*
+!shared/ui/
+gateway/runtime/
+gateway/_gw_restart.*
+gateway/*.db-shm
+gateway/*.db-wal
+youtube/_verif_batch/
+pc_app/benchmark_results.json
+*.bak

@@ -1,0 +1,24 @@
+# Agrégateur LLM gratuit (local épinglé + cloud de secours)
+id: freellmapi
+name: FreeLLMAPI
+type: http
+enabled: true
+port: 3001
+description: Agrégateur LLM local et cloud gratuit.
+work_dir: freellmapi
+command:
+  argv: ["{python}", "-m", "freellm", "--background", "--port", "{port}"]
+  detaches: true
+  env:
+    FREEAPI_DB_PATH: "{root}/freellmapi/data/freeapi.db"
+health:
+  kind: tcp
+  timeout_seconds: 5
+lifecycle:
+  order: 5
+  wave: 1
+  detaches: true
+  timeout_s: 90
+  required_file: freellmapi/freellm
+capacities:
+  - name: freellm

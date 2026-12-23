@@ -1,0 +1,479 @@
+# config.yaml — Single source of truth for all 4 apps + gateway + portal
+# YAML on Python prefers forward slashes. Paths with spaces are quoted carefully.
+
+# --- llm.cpp server settings ---
+llm:
+  # Base URL of the FastAPI gateway (all apps use it via LLM_BASE_URL env var)
+  gateway_base_url: "http://127.0.0.1:8000"
+  # Legacy direct URL (used if gateway is down; each app falls back to this)
+  legacy_base_url: "http://127.0.0.1:8900"
+  # Engine port (llama-server internal port)
+  engine_port: 8900
+  # Model directory (absolute path — contains .gguf files)
+  models_dir: "E:/my full app/pc_app/models"
+  # Bin directory (absolute path — contains llama-server.exe + DLLs; NEVER MOVE .gguf or binaries!)
+  # Note: llama-bin is at "E:/llm chat app/llama_bin" but start_all.py resolves
+  # relative to pc_app when running standalone, or uses absolute when configured.
+  bin_dir: "E:/llm chat app/llama_bin"
+  # Default model filename (relative to models_dir)
+  default_model: "Qwen3.5-2B-Unredacted-MAX.Q4_K_M.gguf"
+  # Jinja flag: if True, adds --jinja when launching llama-server
+  use_jinja: true
+  # Number of parallel slots = valeur RÉELLE exposée par le moteur.
+  # Vérifié le 2026-11-22 : llama-server /props -> total_slots = 1.
+  # La gateway relit /props au démarrage et s'aligne dessus ; start_all.py
+  # lance le moteur avec cette même valeur. Ne pas annoncer un chiffre différent.
+  parallel_slots: 1
+  # Context size max (per-request)
+  max_ctx_size: 32768
+  # Temperature default
+  default_temperature: 0.2
+  # Max tokens default
+  default_max_tokens: 768
+
+# --- app ports ---
+ports:
+  pc_app: 8080      # FastAPI app HTTP port
+  coderr: 8787      # coderr own HTTP server port
+  "edit pdf": 5100  # Flask app port (note: space in folder name)
+  youtube: 3000     # serveur Node du studio (server.ts) — vérifié via start_web.bat ; l'ancienne valeur 5173 (Vite estimée) était fausse
+  freellmapi: 3001  # agrégateur LLM : local épinglé priorité 1, cloud gratuit en secours
+  chat2api: 8082    # Chat2API (processus GPL séparé) — jamais 8080 (pc_app)
+  postiz: 8002      # file de publication (brouillons, publication humaine)
+  miniverse: 4321   # serveur @miniverse/server (visualisation pixel), installé par npm local
+
+# --- data directories (relative to repo root) ---
+data:
+  pc_app:
+    workspace: "pc_app/workspace"
+    models: "pc_app/models"
+    static: "pc_app/static"
+    data_db: "pc_app/data/localchat.db"
+  coderr:
+    workspace: "coderr/local-dev-agent/workspace"
+    docs: "coderr/local-dev-agent/docs"
+  "edit pdf":
+    # PDF uploads & temp files are session-under-temp; no fixed repo path needed
+    shared: "shared"
+  youtube:
+    clips: "youtube/youtube_clipper/clips"
+    exports: "youtube/youtube_clipper/exports"
+    models: "youtube/youtube_clipper/models"
+
+# --- gateway settings ---
+gateway:
+  # FastAPI port
+  port: 8000
+  # Queue priority levels
+  priorities:
+    high:    "chat interactive (pc_app user)"
+    medium:  "code assistant (coderr)"
+    low:     "long tasks (pdf, video, research)"
+  # Anti-famine threshold (seconds): low-priority job that waits too long
+  # gets promoted one level
+  anti_famine_promote_seconds: 300
+  # Max retries per request
+  max_retries: 3
+  # Timeout per request (seconds)
+  request_timeout: 120
+  # Durée max d'UN outil avant abandon (secondes). Les rendus vidéo et les
+  # recherches longues ont des plafonds plus élevés (voir TOOL_TIMEOUTS).
+  tool_timeout_seconds: 600
+  # SQLite job store path
+  jobs_db: "gateway/jobs.db"
+
+# --- portal settings ---
+portal:
+  # Port for the single reverse-proxy portal (serves all iframes)
+  port: 8000
+  # Shared workspace folder (pdfs, videos, code, docs)
+  shared: "shared"
+  # Iframe-allowed origins (for X-Frame-Options)
+  allowed_origins:
+    - "http://127.0.0.1:8000"
+    - "http://localhost:8000"
+
+# --- concurrency / slot management ---
+concurrency:
+  # Max simultaneous llama.cpp requests = slots RÉELS du moteur (1 vérifié).
+  # La gateway surcharge cette valeur avec /props total_slots au démarrage.
+  max_slots: 1
+  # How long a request can queue before timeout (seconds)
+  request_timeout_seconds: 120
+
+# --- Orchestrateur (agent principal dans la gateway) -----------------------
+# Section SEPAREE du modele utilise par les apps : l'orchestrateur peut viser
+# un modele local plus gros ou un service externe compatible OpenAI.
+# Valeur par defaut = comportement actuel (moteur local via pc_app).
+agent_llm:
+  # "cloud_first" = cloud (FreeLLMAPI) d'abord, repli local si indisponible.
+  # "engine"      = local seulement (mode de secours historique).
+  # "openai"      = route cloud directe, même comportement que cloud_first ici.
+  mode: "cloud_first"
+  # FreeLLMAPI agrège les fournisseurs cloud ; le service doit être lancé
+  # (start_all.py le démarre sur ce port).
+  base_url: "http://127.0.0.1:3001/v1"
+  # Modèle cloud épinglé. JAMAIS "auto" : la chaîne FreeLLMAPI place le local
+  # en priorité 1, donc "auto" ne garantirait pas l'usage du cloud.
+  model: "openai/gpt-oss-120b"
+  # Modèles essayés dans l'ordre, avec le MÊME endpoint/clé. Le premier qui
+  # répond correctement sert la requête ; un 404/429/5xx passe au suivant.
+  cloud_models:
+    - "openai/gpt-oss-120b"
+    - "gemini-3.5-flash-lite"
+  # Clé lue dans l'environnement au moment de l'appel (jamais en clair ici).
+  api_key_env: "FREELLM_API_KEY"
+  # Repli local si le cloud échoue. Le moteur local doit être chargé avec le
+  # modèle ci-dessous (jamais Qwen 0.6B / Gemma 1B).
+  local_fallback: true
+  local_model: "Qwen3.5-2B-Unredacted-MAX.Q4_K_M.gguf"
+  # Jamais utilisés comme cible ni comme repli, même si un ancien GGUF est
+  # encore chargé dans llama-server. Le garde lit /props avant tout local.
+  forbidden_local_models:
+    - "Qwen_Qwen3-0.6B"
+    - "gemma-3-1b-it"
+  timeout_seconds: 60
+  temperature: 0.2
+  max_tokens: 700
+  # Limites de la boucle (SOURCE DE VÉRITÉ pour l'agent)
+  max_iterations_per_task: 12
+  max_task_attempts: 3
+  # Au-delà de N appels identiques (même outil + mêmes arguments) dans une
+  # tâche, on arrête : le petit modèle tourne en rond, on ne gaspille pas 12 pas.
+  tool_loop_limit: 3
+  # Durée maximale d'UNE tâche (secondes), outils compris.
+  max_task_seconds: 3600
+
+# --- Mémoire de l'agent (étape 2) ------------------------------------------
+# agent.db est la vérité ; les sauvegardes vivent HORS du dossier de travail.
+memory:
+  db_path: "gateway/agent.db"
+  # Dossier hors dépôt (le dossier est créé au premier usage).
+  backup_dir: "C:/Users/saladin/AppData/Local/llm-pilot/backups"
+  backup_keep: 7
+  # FTS5 : tokenizer réellement utilisé à la création de la table.
+  fts_tokenizer: "unicode61 remove_diacritics 2"
+  # Normalisation arabe (alif/ya/ta marbuta/diacritiques) à l'index et la requête.
+  arabic_normalization: true
+  consolidate_after_days: 7
+
+# --- Activité de fond (ajouté 2026-11-28, mission « je ne vois pas ce qui tourne ») --
+# Boucle de la gateway qui agrège workflows, missions, moteur, RAG, inbox et la
+# décision du heartbeat, journalise dans agent_events et expose GET /agent/background.
+# `heartbeat_enabled: false` désactive l'appel à heartbeat_cycle() sans couper le reste.
+autonomy:
+  heartbeat_enabled: true
+  heartbeat_seconds: 120
+
+# --- Miniverse (visualisation) --------------------------------------------
+# Le serveur est un processus Node séparé (dépendance npm locale, port 4321).
+# enabled: false = aucune diffusion ; le portail affiche alors l'état réel « désactivé ».
+miniverse:
+  enabled: true
+  server_url: "http://127.0.0.1:4321"
+  # Le serveur marque un agent `offline` apres 30 s sans heartbeat : la diffusion
+  # doit etre plus rapide que ce TTL (mesure 2026-11-28 : 120 s => monde vide).
+  push_seconds: 20
+
+# --- Rôles de modèles (étape 7) -------------------------------------------
+# Vide = comportement actuel : moteur local via la file de la gateway.
+# `mode: openai` appelle directement base_url avec la clé lue dans api_key_env.
+agent_roles:
+  planner:
+    mode: "openai"
+    base_url: "http://127.0.0.1:3001/v1"
+    model: "gemini-3.5-flash-lite"
+    api_key_env: "FREELLM_API_KEY"
+    max_tokens: 900
+    temperature: 0.2
+  executor:
+    mode: "openai"
+    base_url: "http://127.0.0.1:3001/v1"
+    model: "openai/gpt-oss-120b"
+    api_key_env: "FREELLM_API_KEY"
+    max_tokens: 700
+    temperature: 0.2
+  summarizer:
+    mode: "openai"
+    base_url: "http://127.0.0.1:3001/v1"
+    model: "gemini-3.5-flash-lite"
+    api_key_env: "FREELLM_API_KEY"
+    max_tokens: 500
+    temperature: 0.2
+
+# --- Missions durables (étape 3) -----------------------------------------
+missions:
+  plan_horizon_days: 3
+  max_open_experiments: 2
+  max_task_attempts: 3
+
+# --- Planificateur persistant (étape 4) ------------------------------------
+scheduler:
+  # Fréquence de vérification des missions dues.
+  tick_seconds: 60
+  # Détection de dérive : même action sans progrès N fois.
+  drift_repeat_actions: 3
+  # Une tâche 'doing' plus ancienne que N heures est marquée bloquée.
+  stuck_task_hours: 3
+  watchdog:
+    interval_seconds: 120
+    max_restarts: 2
+    # Services surveillés. `restart_cmd` est exécutée par le code (jamais par le
+    # modèle) et limitée par max_restarts. Vide = détection sans redémarrage.
+    services:
+      - name: "pc_app"
+        url: "http://127.0.0.1:8080/api/status"
+        restart_cmd: ""
+      - name: "coderr"
+        url: "http://127.0.0.1:8787/api/status"
+        restart_cmd: ""
+      - name: "edit_pdf"
+        url: "http://127.0.0.1:5100/api/health"
+        restart_cmd: ""
+      - name: "studio"
+        url: "http://127.0.0.1:3000/api/health"
+        restart_cmd: ""
+
+# --- Connecteurs sûrs (étape 5) -------------------------------------------
+# dry_run=true par défaut : aucun appel réel tant que l'admin ne l'a pas mis à
+# false. Les secrets sont des NOMS de variables d'environnement, jamais des
+# valeurs. Un connecteur `type: payment` est refusé à la déclaration.
+approvals:
+  default_mode: "semi"   # manuel | semi | auto
+
+connectors:
+  http_local:
+    type: http
+    base_url: "http://127.0.0.1:8080"
+    dry_run: true
+    allowed_domains:
+      - "127.0.0.1"
+    allowed_methods: ["GET"]
+    allowed_paths:
+      - "/api/status"
+      - "/api/web/search"
+    # Sauvegarde obligatoire avant une écriture (GET appelé avant l'action).
+    backup_url: ""
+    secrets: {}
+
+  ssh_prod:
+    type: ssh
+    host: "example.invalid"
+    user: "deploy"
+    # Chemin de la clé lu dans l'environnement au moment de l'appel ; jamais
+    # renvoyé au modèle, jamais journalisé, jamais écrit en mémoire.
+    key_env: "AGENT_SSH_KEY_PATH"
+    dry_run: true
+    allowed_commands:
+      - "^systemctl status [a-zA-Z0-9_.-]+$"
+      - "^df -h$"
+    backup_cmd: ""
+    # Les opérateurs shell (; & | < > ` $()) sont refusés sauf autorisation explicite.
+    allow_shell_operators: false
+
+# --- Applications tierces (Phase 2) ----------------------------------------
+# Ne sont PAS des connecteurs sûrs. Des wrappers minimaux existent dans
+# integrations/, mais ce ne sont PAS les applications d'origine : ils ne
+# savent que tenir des jobs en mémoire et certains répondent encore
+# `simulation: true`. Tant qu'ils n'ont pas passé /health, /status, /jobs et
+# un test réel sans simulation, ils restent désactivés et non exposés.
+integration_apps:
+  ai-employees:
+    port: 3003
+    enabled: false
+    llm_base_url: "http://127.0.0.1:8000"
+    shared_dir: "shared/ai_employees"
+  artemis-job-agent:
+    port: 3004
+    enabled: false
+    llm_base_url: "http://127.0.0.1:8000"
+    shared_dir: "shared/artemis_jobs"
+  infinite-bookshelf:
+    port: 3005
+    enabled: true  # Vrai générateur relié aux jobs et au LLM de la gateway.
+    llm_base_url: "http://127.0.0.1:8000"
+    shared_dir: "shared/infinite_books"
+  Marketing-Agent-OS:
+    port: 3006
+    enabled: false
+    llm_base_url: "http://127.0.0.1:8000"
+    shared_dir: "shared/marketing_agents"
+  OpenMAIC:
+    port: 3007
+    enabled: false
+    llm_base_url: "http://127.0.0.1:8000"
+    shared_dir: "shared/open_maic"
+  OpenOutreach:
+    port: 3008
+    enabled: false
+    llm_base_url: "http://127.0.0.1:8000"
+    shared_dir: "shared/open_outreach"
+  superpowers:
+    port: 3009
+    enabled: false
+    llm_base_url: "http://127.0.0.1:8000"
+    shared_dir: "shared/superpowers"
+# --- Routage intelligent (règles appliquées par le code) ---------------------
+agent_routing:
+  # Règle sensible : payloads _sensitive => local forcé, secours externes
+  # INTERDITS. (Implémenté dans gateway/agent/roles.py ; données de mission
+  # = sensibles par défaut via l'orchestrateur.)
+  confidential_policy: "local_only"        # ne pas changer sans audit
+  # Règle commerciale : tâches _commercial excluent toute route non listée.
+  # La liste ci-dessous = modèles dont les CGU autorisent l'usage commercial
+  # de la sortie (clés officielles, pas de scraping keyless). À RELIRE avant
+  # d'ajouter une ligne ; les keyless (kilo/ovh/routeway/unorouter/pollinations/
+  # aihorde) en sont exclus par construction.
+  commercial_ok:
+    - gemini-3.5-flash-lite                # API officielle Google (clave)
+    - gemini-3.6-flash
+    - openai/gpt-oss-120b                  # API officielle Groq
+    - glm-4.5-flash                        # API officielle Z.ai
+    - local                                # moteur local : toujours commercial-ok
+  commercial_pin: "gemini-3.5-flash-lite"
+  # Multi-comptes : la rotation compte-2+ d'un même provider peut violer les
+  # CGU (comptes multiples pour contourner des limites). Par défaut on les
+  # garde DORMANTS ; les activer est une décision explicite et assumée.
+  allow_multi_account: true                # DÉCISION EXPLICITE de l'utilisateur (comptes légitimes distincts) ;
+                                                     # passer à false endort compte-2..N au prochain démarrage gateway.
+                                                     # Risque assumé : une suspension fournisseurs peut toucher tous les comptes.
+  # Escalade : essai économique d'abord, vérification par code (json_guard /
+  # critères), montée de palier sur échec VÉRIFIÉ, maximum de montées, puis
+  # mémorisation du palier gagnant par type de tâche (capacity.db.ladder_wins).
+  max_escalations: 2
+
+# --- lanceur canonique (launcher.py) ---
+launcher:
+  log_max_mb: 5
+  health_timeout_seconds: 300
+  # Delai propre a chaque service (secondes). Le moteur LLM charge un GGUF de
+  # plusieurs centaines de Mo : a froid sur cette machine, 300 s ne suffisent
+  # pas. Un depassement n'est plus fatal tant que le processus est vivant.
+  service_timeouts:
+    llm: 900
+    edit_pdf: 240
+    chat2api: 240
+    youtube: 300
+  # Temps d'attente supplementaire accorde, une fois les autres services
+  # lances, a ceux qui chargent encore (verification reelle de sante).
+  slow_start_extra_seconds: 600
+  supervisor_interval_seconds: 15
+  max_restarts_per_hour: 5
+
+# --- Chat2API : processus GPL séparé, piloté par API, jamais importé ---
+chat2api:
+  enabled: true             # construit le 2026-11-28 ; proxy auto-démarré sur 8082
+  install_dir: "E:/apps/Chat2API"
+  cmd: ["E:/apps/Chat2API/node_modules/electron/dist/electron.exe", "."]
+  base_url: "http://127.0.0.1:8082/v1"
+  management_url: "http://127.0.0.1:8082/v0/management"
+  strategy: "round-robin"   # failover | round-robin | random
+  model: "deepseek-v4-flash"
+  api_key_env: "CHAT2API_LOCAL_KEY"
+  management_secret: "vault:chat2api-management"
+  rotation:
+    mode: "round-robin"
+    daily_quotas:
+      deepseek: 15       # 15 requêtes par jour maximum
+      perplexity: 10     # 10 requêtes par jour maximum
+      qwen: 12           # 12 requêtes par jour maximum
+      kimi: 8            # 8 requêtes par jour maximum
+
+# --- RAG continu (daemon, index séparé de agent.db) ---
+rag:
+  enabled: true
+  db_path: "gateway/rag_index.db"
+  heartbeat: "runtime/rag_heartbeat.json"
+  sources:
+    - "shared/docs"
+    - "shared/projects"
+    - "shared/reports"
+    - "shared/code"
+    - "shared/ui"
+    - "AGENTS.md"
+    - "CAPACITES.md"
+    - "IDENTITY.md"
+  extensions: [".md", ".txt", ".json", ".yaml", ".yml", ".py", ".html", ".csv"]
+  max_file_mb: 2
+  chunk_chars: 900
+  overlap_chars: 120
+  interval_seconds: 45
+  embedding_model: "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+  embedding_dim: 384
+
+# --- Cerveau à deux niveaux (IntentEngine + PlanEngine) ----------------------
+# Principe : le plan EST le programme. Un modèle FORT comprend la demande en
+# plusieurs passes et produit des tâches atomiques si précises que l'exécutant
+# n'a plus rien à décider ; un petit modèle LOCAL exécute une tâche à la fois.
+# Tous les plafonds ci-dessous sont appliqués par le CODE, jamais par un prompt.
+planner2:
+  enabled: true
+  # rapide (1 passe, 1 candidat) | equilibre (défaut) | max (passes et candidats max)
+  quality: "equilibre"
+  # Route cloud des modèles forts (FreeLLMAPI local, sans clé requise sur la boucle locale).
+  base_url: "http://127.0.0.1:3001/v1"
+  api_key_env: "FREELLM_API_KEY"
+  # Chaînes par rôle : le premier modèle qui rend un JSON valide sert la requête.
+  # Jamais le petit modèle local ici (il n'est fiable que pour une action courte).
+  models:
+    draft: ["gemini-3.5-flash-lite", "openai/gpt-oss-120b"]
+    plan: ["gemini-3.5-flash-lite", "openai/gpt-oss-120b", "gemini-3.6-flash"]
+    critic: ["openai/gpt-oss-120b", "gemini-3.5-flash-lite"]
+    judge: ["gemini-3.5-flash-lite", "openai/gpt-oss-120b"]
+  # Nombre d'échantillons indépendants du brief et de plans candidats par mode.
+  samples:
+    rapide: 1
+    equilibre: 2
+    max: 3
+  candidates:
+    rapide: 1
+    equilibre: 2
+    max: 3
+  # Plafond d'appels LLM par demande (le code refuse au-delà, sans mensonge).
+  max_calls:
+    rapide: 6
+    equilibre: 14
+    max: 28
+  # Réparations de plan (erreurs exactes renvoyées au planificateur) et
+  # correctifs de ré-exécution après échec d'une tâche.
+  max_repairs: 3
+  max_patches: 2
+  # Nombre de cartes d'outils présentées au planificateur (jamais les 156).
+  cards: 14
+  # Repli local si aucun modèle fort ne répond : plan court + validation stricte.
+  local_fallback: true
+  timeout_seconds: 90
+  # Températures des échantillons de brief (désaccord volontaire).
+  sample_temperatures: [0.1, 0.55, 0.9]
+
+# ---------------------------------------------------------------------------
+# ACOS - modules cognitifs greffes sur le cerveau a deux niveaux.
+# ---------------------------------------------------------------------------
+reasoning:
+  # Chaine des modeles forts (vide = reutilise planner2.models).
+  models: ["gemini-3.5-flash-lite", "openai/gpt-oss-120b"]
+  model: ""
+  budgets:
+    A: {calls: 1, seconds: 60}
+    B: {calls: 2, seconds: 90}
+    C: {calls: 5, seconds: 180}
+    D: {calls: 3, seconds: 120}
+    E: {calls: 2, seconds: 90}
+    F: {calls: 3, seconds: 120}
+    G: {calls: 4, seconds: 150}
+    H: {calls: 7, seconds: 240}
+
+permissions:
+  # Composants deja installes et approuves : execution conservee.
+  approved_tools: ["code_run", "code_agent", "aider_edit", "connector_run", "shell"]
+  # Categories explicitement autorisees ou refusees (vide = defauts du code).
+  allow_categories: []
+  deny_categories: []
+
+initiative:
+  max_items: 40
+  # Duree de vie d'une proposition non traitee (7 jours).
+  ttl_seconds: 604800
+
+acos:
+  enabled: true

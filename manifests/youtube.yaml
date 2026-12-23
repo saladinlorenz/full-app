@@ -1,0 +1,22 @@
+# Studio vidéo (Remotion + pipeline thème -> vidéo)
+id: youtube
+name: studio video
+type: http
+enabled: true
+port: 3000
+description: Studio vidéo local, sous-titres, rendu MP4, pipeline complet.
+work_dir: youtube/youtube_clipper
+command:
+  argv: ["npm.cmd", "run", "dev"]
+  env:
+    LLM_BASE_URL: "{gateway}"
+health:
+  endpoint: http://127.0.0.1:3000/api/health
+  timeout_seconds: 5
+lifecycle:
+  order: 13
+  wave: 2
+  timeout_s: 180
+capacities:
+  - name: video_pipeline
+  - name: video_render

@@ -1,0 +1,96 @@
+# Manifest d'intégration pour artemis-job-agent-main
+# Source unique de vérité : l'orchestrateur gateway lit ce fichier.
+
+id: artemis-job-agent
+name: artemis-job-agent - Agent de job distribué
+type: http
+description: |
+  Agent de job distribué Python FastAPI pour la gestion de tâches
+  asynchrones, le suivi d'expériences et l'automatisation.
+start_cmd: python server.py --LLM_BASE_URL http://127.0.0.1:8000
+stop_cmd: curl -X POST http://127.0.0.1:3004/api/agent/stop --data '{}'
+restart_cmd: curl -X POST http://127.0.0.1:3004/api/agent/stop && sleep 2 && python server.py --LLM_BASE_URL http://127.0.0.1:8000
+work_dir: integrations/artemis-job-agent-main
+port: 3004
+llm_base_url: "http://127.0.0.1:8000"
+shared_dir: shared/artemis_jobs
+
+# Santé : endpoint + code attendu + délai d'attente
+health:
+  endpoint: http://127.0.0.1:3004/api/artemis-job-agent/status
+  method: GET
+  expected_status: 200
+  timeout_seconds: 5
+  expected_json_keys: ["status", "model", "ctx", "experiments"]
+
+# Capacités (actions avec schéma JSON Schema)
+capacities:
+  - name: create_experiment
+    description: Créer une nouvelle expérience d'essai
+    risk: write_reversible
+    schema:
+      type: object
+      required: [name, hypothesis]
+      properties:
+        name:
+          type: string
+          description: Nom de l'expérience
+        hypothesis:
+          type: string
+          description: Hypothèse à tester
+        metric:
+          type: string
+          description: Métrique à observer
+        action:
+          type: string
+          description: Action à entreprendre
+        acceptance:
+          type: array
+          description: Critères d'acceptation
+        observation_days:
+          type: number
+          description: Jours d'observation
+    typical_duration_seconds: 10
+    risk: write_reversible
+
+  - name: get_status
+    description: Récupérer l'état du service artemis-job-agent
+    risk: read
+    schema:
+      type: object
+      properties:
+        status:
+          type: string
+          description: État du service
+        experiments:
+          type: integer
+          description: Nombre d'expériences en cours
+    typical_duration_seconds: 2
+    risk: read
+
+  - name: list_experiments
+    description: Lister toutes les expériences
+    risk: read
+    schema:
+      type: object
+      properties:
+        experiments:
+          type: array
+          description: Liste des expériences
+    typical_duration_seconds: 2
+    risk: read
+
+# Approbation requise pour certaines actions
+approval_required:
+  - create_experiment
+
+# Dépendances
+dependencies:
+  - gateway (port 8000, LLM_BASE_URL)
+
+# Notes
+notes: |
+  - Dépôt en lecture seule ; wrapper server.py à créer
+  - Doit lire LLM_BASE_URL depuis l'environnement
+  - Écriture réservée au dossier shared/artemis_jobs/
+  - S'intègre au système de missions durables

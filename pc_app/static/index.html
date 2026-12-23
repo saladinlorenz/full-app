@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="description" content="Chat local et privé avec llama.cpp, recherche web optionnelle.">
+  <title>Local Chat</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <script>
+    try {
+      var ui = JSON.parse(localStorage.getItem("localchat.ui.v1") || "{}");
+      var pref = ui.theme || "auto";
+      var dark = window.matchMedia("(prefers-color-scheme: light)").matches ? false : true;
+      document.documentElement.dataset.theme = pref === "auto" ? (dark ? "dark" : "light") : pref;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="http://127.0.0.1:8000/theme/theme.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m4 12 15-7-5 7 5 7-15-7Z"/><path d="M14 12H4"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-logs" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0 1 19 0M5.5 12a10.5 10.5 0 0 1 13 0M8.5 15.5a6 6 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19Z"/><path d="M12 9v5M12 17.5v.5"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></symbol>
+  <symbol id="i-checks" viewBox="0 0 24 24"><path d="m3 6 2.5 2.5L9 5"/><path d="m3 13 2.5 2.5L9 12"/><path d="m3 20 2.5 2.5L9 19"/><path d="M12 6h9M12 13h9M12 20h9"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Conversations">
+    <div class="brand">
+      <div class="brandMark"><svg><use href="#i-spark"/></svg></div>
+      <div class="brandText">
+        <strong>Local Chat</strong>
+        <span>llama.cpp · privé</span>
+      </div>
+      <button class="iconBtn mobileOnly" id="sidebarClose" aria-label="Fermer le menu">
+        <svg><use href="#i-x"/></svg>
+      </button>
+    </div>
+
+    <button class="newChat" id="newChatBtn">
+      <svg><use href="#i-plus"/></svg>
+      <span>Nouvelle conversation</span>
+      <kbd>Ctrl K</kbd>
+    </button>
+
+    <div class="convSection">
+      <div class="sectionLabel"><span>Conversations</span><span id="convCount">0</span></div>
+      <div class="convSearch">
+        <svg class="convSearchIcon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="conversationSearch" type="search" placeholder="Rechercher une conversation..." aria-label="Rechercher une conversation" aria-controls="convList" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="convList" id="convList"></div>
+    </div>
+
+    <div class="sidebarFoot">
+      <button class="engineMini" id="engineMini" data-panel="settings">
+        <span class="statusDot" id="sideDot"></span>
+        <span class="engineMiniText">
+          <strong id="sideModel">Moteur arrêté</strong>
+          <small id="sideMeta">Aucun modèle chargé</small>
+        </span>
+        <svg class="miniChevron"><use href="#i-chevron"/></svg>
+      </button>
+      <nav class="sideNav">
+        <button data-panel="files"><svg><use href="#i-folder"/></svg><span>Fichiers</span><span class="navCount" id="fileCount"></span></button>
+        <button data-panel="agent"><svg><use href="#i-spark"/></svg><span>Agent</span></button>
+        <button data-panel="logs"><svg><use href="#i-logs"/></svg><span>Journaux</span></button>
+        <button data-panel="api"><svg><use href="#i-globe"/></svg><span>API locale</span></button>
+        <button data-panel="settings"><svg><use href="#i-settings"/></svg><span>Réglages</span></button>
+      </nav>
+      <div class="appLauncher" id="appLauncher">
+        <div class="sectionLabel">
+          <span>Applications</span>
+          <button class="miniRefresh" id="appsRefreshBtn" type="button" title="Rafraîchir l'état" aria-label="Rafraîchir l'état">
+            <svg><use href="#i-refresh"/></svg>
+          </button>
+        </div>
+        <div class="appList" id="appList">
+          <div class="appEmpty">Chargement…</div>
+        </div>
+        <button class="appLaunchAll" id="appsLaunchAll" type="button">Tout lancer</button>
+      </div>
+      <button class="lanBox" id="lanBox" hidden title="Copier l'adresse réseau">
+        <svg><use href="#i-wifi"/></svg>
+        <span class="lanText"><small>Réseau local</small><code id="lanUrl">—</code></span>
+        <svg class="lanCopy"><use href="#i-copy"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="iconBtn mobileOnly" id="menuBtn" aria-label="Ouvrir le menu">
+        <svg><use href="#i-menu"/></svg>
+      </button>
+      <div class="modelPicker" id="modelPicker">
+        <button class="modelBtn" id="modelBtn" aria-haspopup="listbox" aria-expanded="false">
+          <span class="statusDot" id="topDot"></span>
+          <span class="modelBtnText">
+            <strong id="topModel">Choisir un modèle</strong>
+            <small id="topMeta">Aucun moteur actif</small>
+          </span>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </button>
+        <div class="menu modelMenu" id="modelMenu" role="listbox" hidden></div>
+      </div>
+      <nav class="appSwitcher" id="appSwitcher" aria-label="Applications du système">
+        <a href="http://127.0.0.1:8000" target="_blank" class="appSwitchItem" data-app="portal" title="Portail centralisé (port 8000)">
+          <svg><use href="#i-globe"/></svg>
+          <span>Portail</span>
+          <span class="appSwitchDot" data-dot="portal"></span>
+        </a>
+        <a href="http://127.0.0.1:8080" class="appSwitchItem active" data-app="chat" title="Local Chat (port 8080 - actif)">
+          <svg><use href="#i-chat"/></svg>
+          <span>Chat</span>
+          <span class="appSwitchDot on" data-dot="chat"></span>
+        </a>
+        <a href="http://127.0.0.1:8787" target="_blank" class="appSwitchItem" data-app="coderr" title="Assistant Code / Agent Dev (port 8787)">
+          <svg><use href="#i-spark"/></svg>
+          <span>Agent Dev</span>
+          <span class="appSwitchDot" data-dot="coderr"></span>
+        </a>
+        <a href="http://127.0.0.1:5100" target="_blank" class="appSwitchItem" data-app="edit_pdf" title="Éditeur PDF (port 5100)">
+          <svg><use href="#i-file"/></svg>
+          <span>PDF Surgeon</span>
+          <span class="appSwitchDot" data-dot="edit_pdf"></span>
+        </a>
+        <a href="http://127.0.0.1:5173" target="_blank" class="appSwitchItem" data-app="youtube" title="YouTube Clipper (port 5173)">
+          <svg><use href="#i-download"/></svg>
+          <span>YouTube</span>
+          <span class="appSwitchDot" data-dot="youtube"></span>
+        </a>
+      </nav>
+      <div class="topActions">
+        <button class="btn btnPrimary" id="loadBtn"><svg><use href="#i-power"/></svg><span>Charger</span></button>
+        <button class="iconBtn" id="themeBtn" title="Changer de thème" aria-label="Changer de thème">
+          <svg class="iconSun"><use href="#i-sun"/></svg>
+          <svg class="iconMoon"><use href="#i-moon"/></svg>
+        </button>
+        <button class="iconBtn panelToggle" id="panelBtn" title="Panneau latéral" aria-label="Panneau latéral">
+          <svg><use href="#i-panel"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="chat" id="chat">
+      <div class="welcome" id="welcome"></div>
+      <div class="messages" id="messages" aria-live="polite"></div>
+    </section>
+
+    <button class="scrollDown" id="scrollDown" hidden aria-label="Aller en bas">
+      <svg><use href="#i-arrow-down"/></svg>
+    </button>
+
+    <footer class="composerWrap" id="composerWrap">
+      <div class="attachments" id="attachments" hidden></div>
+      <div class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="Écrivez votre message…" autocomplete="off" spellcheck="true"></textarea>
+        <div class="composerBar">
+          <div class="composerTools">
+            <button class="toolBtn" id="attachBtn" title="Joindre un fichier texte" aria-label="Joindre un fichier">
+              <svg><use href="#i-clip"/></svg>
+            </button>
+            <button class="toolBtn" id="imageBtn" title="Joindre une image" aria-label="Joindre une image">
+              <svg><use href="#i-image"/></svg>
+            </button>
+            <button class="chipBtn" id="webBtn" type="button" title="Recherche web optionnelle" aria-pressed="false">
+              <svg><use href="#i-globe"/></svg><span>Web</span>
+            </button>
+            <button class="chipBtn" id="deepResearchBtn" type="button" title="Deep Research : l'agent classe la mission (personne, entreprise, fraude, image, rumeur…), enchaîne les actions d'enquête (recherche, lecture, WHOIS, DNS, TLS, IP, archives) puis rédige un dossier avec verdict" aria-pressed="false">
+              <svg><use href="#i-compass"/></svg><span>Deep Research</span>
+            </button>
+            <button class="chipBtn" id="taskFlowBtn" type="button" title="Grande tâche : le modèle décide s'il la décompose, puis exécute les sous-tâches une par une" aria-pressed="false">
+              <svg><use href="#i-checks"/></svg><span>Tâches</span>
+            </button>
+            <button class="chipBtn" id="thinkingBtn" hidden title="Afficher la réflexion du modèle">
+              <svg><use href="#i-spark"/></svg><span>Réflexion</span>
+            </button>
+            <span class="composerHint" id="composerHint"></span>
+          </div>
+          <div class="composerSend">
+            <span class="ctxMeter" id="ctxMeter"></span>
+            <button class="sendBtn" id="sendBtn" title="Envoyer" aria-label="Envoyer">
+              <svg><use href="#i-send"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="composerFoot">
+        <span class="kbdHint"><kbd>Entrée</kbd> envoyer · <kbd>Maj</kbd>+<kbd>Entrée</kbd> saut de ligne</span>
+        <span id="engineHint">Moteur arrêté</span>
+      </div>
+      <input type="file" id="fileInput" multiple hidden>
+      <input type="file" id="imageInput" accept="image/*" multiple hidden>
+    </footer>
+  </main>
+
+  <aside class="panel" id="panel" hidden aria-label="Panneau">
+    <div class="panelHead">
+      <div class="panelTabs" id="panelTabs">
+        <button data-tab="files">Fichiers</button>
+        <button data-tab="pdf">PDF</button>
+        <button data-tab="batch">Batch OCR</button>
+        <button data-tab="agent">Agent</button>
+        <button data-tab="logs">Logs</button>
+        <button data-tab="api">API</button>
+        <button data-tab="settings" aria-label="Réglages">Régl<span class="tabWide">ages</span></button>
+        <button data-tab="about">Infos</button>
+      </div>
+      <button class="iconBtn" id="panelClose" aria-label="Fermer">
+        <svg><use href="#i-x"/></svg>
+      </button>
+    </div>
+
+    <div class="panelBody" id="panelBody">
+      <section class="pane" data-pane="files">
+        <div class="paneHead">
+          <div>
+            <h2>Espace de travail</h2>
+            <p class="muted mono" id="wsPath">workspace</p>
+          </div>
+          <div class="row">
+            <button class="iconBtn" id="newFolderBtn" title="Nouveau dossier" aria-label="Nouveau dossier"><svg><use href="#i-folder"/></svg></button>
+            <button class="iconBtn" id="filesRefresh" title="Rafraîchir"><svg><use href="#i-refresh"/></svg></button>
+            <button class="btn btnSmall" id="filesUpload"><svg><use href="#i-upload"/></svg><span>Importer</span></button>
+          </div>
+        </div>
+        <div class="paneActions">
+          <button class="btn btnGhost btnSmall" id="filesNew"><svg><use href="#i-plus"/></svg><span>Nouveau fichier</span></button>
+          <button class="btn btnGhost btnSmall" id="saveChatFile"><svg><use href="#i-download"/></svg><span>Exporter ce chat</span></button>
+        </div>
+        <div class="fileList" id="fileList"></div>
+        <input type="file" id="filesUploadInput" hidden multiple>
+      </section>
+
+      <section class="pane" data-pane="pdf" hidden>
+        <div class="paneHead">
+          <div>
+            <h2>PDF & OCR</h2>
+            <p class="muted">Livres scannés, surtout en arabe. Extraction locale, sans cloud.</p>
+          </div>
+          <span class="pdfBadge" id="pdfEngineBadge">OCR</span>
+        </div>
+
+        <div class="card">
+          <label class="pdfDrop" id="pdfDrop" for="pdfFileInput">
+            <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" hidden>
+            <svg><use href="#i-file"/></svg>
+            <strong id="pdfDropTitle">Choisir un PDF</strong>
+            <span id="pdfDropHint">Glisse un livre ici · 50 Mo max</span>
+          </label>
+          <div class="pdfFileRow" id="pdfFileRow" hidden>
+            <svg><use href="#i-file"/></svg>
+            <span class="pdfFileMeta"><strong id="pdfFileName"></strong><small id="pdfFileSize"></small></span>
+            <button class="iconBtn" id="pdfClear" type="button" aria-label="Retirer le PDF"><svg><use href="#i-x"/></svg></button>
+          </div>
+
+          <div class="fieldGrid">
+            <label class="field"><span>Langue du texte</span>
+              <select id="pdfLang">
+                <option value="ar">Arabe (recommandé)</option>
+                <option value="latin">Français / latin</option>
+              </select>
+            </label>
+            <label class="field"><span>Mode</span>
+              <select id="pdfMode">
+                <option value="auto">Auto : texte puis OCR</option>
+                <option value="ocr">OCR forcé</option>
+                <option value="text">Texte natif seulement</option>
+              </select>
+            </label>
+            <label class="field"><span>Résolution OCR</span>
+              <select id="pdfDpi">
+                <option value="200">200 DPI — rapide</option>
+                <option value="300">300 DPI — scans faibles</option>
+                <option value="150">150 DPI — très rapide</option>
+              </select>
+            </label>
+            <label class="field"><span>Pages (optionnel)</span>
+              <input type="text" id="pdfPages" placeholder="Toutes · ex: 1-20,25" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <label class="check"><input type="checkbox" id="pdfEnhance" checked><span>Améliorer les scans ternes (contraste + netteté)</span></label>
+
+          <div class="row gap wrap">
+            <button class="btn btnPrimary" id="pdfStart"><svg><use href="#i-spark"/></svg><span>Extraire le texte</span></button>
+            <button class="btn btnGhost" id="pdfCancel" disabled><svg><use href="#i-stop"/></svg><span>Annuler</span></button>
+            <button class="btn btnGhost" id="pdfAttach" disabled><svg><use href="#i-clip"/></svg><span>Joindre au chat</span></button>
+          </div>
+
+          <div class="pdfProgress" id="pdfProgress" hidden>
+            <div class="pdfProgressBar"><span id="pdfProgressFill"></span></div>
+            <span class="muted small" id="pdfProgressText">Préparation…</span>
+          </div>
+          <p class="formError" id="pdfError" hidden></p>
+          <p class="muted small">Le PDF reste sur cet ordinateur. Compter environ 2 à 5 s par page arabe en OCR. Pour un livre entier, extrayez par plages de pages.</p>
+        </div>
+
+        <div class="card" id="pdfResultCard" hidden>
+          <div class="cardTitle"><svg><use href="#i-file"/></svg><h3>Texte extrait</h3><span class="muted small" id="pdfStats"></span></div>
+          <textarea id="pdfResult" rows="16" spellcheck="false" dir="auto" placeholder="Le texte reconnu apparaîtra ici."></textarea>
+          <div class="row wrap gap">
+            <button class="btn btnGhost btnSmall" id="pdfCopy"><svg><use href="#i-copy"/></svg><span>Copier</span></button>
+            <button class="btn btnGhost btnSmall" id="pdfDownload"><svg><use href="#i-download"/></svg><span>.txt</span></button>
+            <button class="btn btnGhost btnSmall" id="pdfSaveWorkspace"><svg><use href="#i-folder"/></svg><span>Espace de travail</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="agent" hidden>
+        <div class="paneHead">
+          <div>
+            <h2>Agent code</h2>
+            <p class="muted">Aider lit et modifie les fichiers de l'espace de travail.</p>
+          </div>
+          <button class="iconBtn" id="agentRefresh" title="Rafraîchir"><svg><use href="#i-refresh"/></svg></button>
+        </div>
+
+        <div class="card">
+          <div class="agentRow">
+            <span class="statusDot" id="agentDot"></span>
+            <strong id="agentState">Prêt</strong>
+            <span class="muted small" id="agentModel">Aucun moteur actif</span>
+          </div>
+          <label class="field"><span>Tâche</span>
+            <textarea id="agentPrompt" rows="4" placeholder="Ex : ajoute un bouton de thème dans index.html et vérifie le code."></textarea>
+          </label>
+          <div class="row gap wrap">
+            <button class="btn btnPrimary" id="agentRun"><svg><use href="#i-spark"/></svg><span>Lancer</span></button>
+            <button class="btn btnGhost" id="agentStop" disabled><svg><use href="#i-stop"/></svg><span>Arrêter</span></button>
+            <button class="btn btnGhost" id="agentClear"><svg><use href="#i-trash"/></svg><span>Vider</span></button>
+          </div>
+          <p class="muted small" id="agentHint">Aider travaille dans le dossier workspace. Sans Git, aucune annulation automatique.</p>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-logs"/></svg><h3>Sortie</h3></div>
+          <pre class="logView agentLog" id="agentLog">Aucune tâche.</pre>
+        </div>
+
+        <div class="card" id="agentChangesCard" hidden>
+          <div class="cardTitle"><svg><use href="#i-edit"/></svg><h3>Fichiers modifiés</h3></div>
+          <div class="agentFiles" id="agentFiles"></div>
+          <pre class="agentDiff" id="agentDiff" hidden></pre>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="logs" hidden>
+        <div class="paneHead">
+          <div>
+            <h2>Journaux</h2>
+            <p class="muted">Sortie du moteur et événements de l'application.</p>
+          </div>
+          <div class="row">
+            <button class="iconBtn" id="logsRefresh" title="Rafraîchir"><svg><use href="#i-refresh"/></svg></button>
+            <button class="iconBtn" id="logsCopy" title="Copier"><svg><use href="#i-copy"/></svg></button>
+            <button class="iconBtn danger" id="logsClear" title="Vider"><svg><use href="#i-trash"/></svg></button>
+          </div>
+        </div>
+        <label class="switchRow"><input type="checkbox" id="logsFollow" checked><span>Suivre automatiquement</span></label>
+        <pre class="logView" id="logView">Aucun journal pour le moment.</pre>
+      </section>
+
+      <section class="pane" data-pane="settings" hidden>
+        <div class="paneHead"><div><h2>Réglages</h2><p class="muted">Les réglages moteur s'appliquent au prochain chargement.</p></div></div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-cpu"/></svg><h3>Moteur</h3></div>
+          <div class="fieldGrid">
+            <label class="field"><span>Modèle</span><select id="setModel"></select></label>
+            <label class="field"><span>Projecteur vision</span><select id="setProjector"></select></label>
+            <label class="field"><span>Threads</span><input type="number" id="setThreads" min="1" max="64" step="1"></label>
+            <label class="field"><span>Contexte</span><input type="number" id="setContext" min="512" max="32768" step="512"></label>
+          </div>
+          <div class="checkRow">
+            <label class="check"><input type="checkbox" id="setFa"><span>Flash Attention</span></label>
+            <label class="check"><input type="checkbox" id="setThinking"><span>Désactiver la réflexion</span></label>
+          </div>
+          <div class="row end">
+            <button class="btn btnGhost" id="settingsUnload"><svg><use href="#i-stop"/></svg><span>Décharger</span></button>
+            <button class="btn btnPrimary" id="settingsLoad"><svg><use href="#i-power"/></svg><span>Charger avec ces réglages</span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-spark"/></svg><h3>Génération</h3></div>
+          <label class="field"><span>Invite système</span><textarea id="setSystem" rows="4"></textarea></label>
+          <div class="fieldGrid">
+            <label class="field"><span>Température <output id="tempVal">0,7</output></span><input type="range" id="setTemp" min="0" max="2" step="0.05"></label>
+            <label class="field"><span>Réponse max</span><input type="number" id="setMaxTokens" min="64" max="4096" step="32"></label>
+            <label class="field"><span>Top-p</span><input type="number" id="setTopP" min="0.1" max="1" step="0.05"></label>
+            <label class="field"><span>Historique (messages)</span><input type="number" id="setHistory" min="2" max="60" step="2"></label>
+          </div>
+          <div class="row end"><button class="btn btnPrimary" id="saveConfig"><svg><use href="#i-check"/></svg><span>Enregistrer</span></button></div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-globe"/></svg><h3>Recherche web</h3></div>
+          <p class="muted small">Optionnel et désactivé par défaut. La question est envoyée à SearXNG ou à un moteur public, puis les pages trouvées sont lues localement. Aucune clé API.</p>
+          <div class="row gap">
+            <label class="field grow"><span>Instance SearXNG (optionnel)</span><input type="url" id="setSearxngUrl" placeholder="http://127.0.0.1:8888"></label>
+            <button class="btn btnGhost" id="testSearxng" type="button"><svg><use href="#i-globe"/></svg><span>Tester</span></button>
+          </div>
+          <p class="muted small" id="searxngStatus">L'instance doit autoriser le format JSON.</p>
+          <div class="fieldGrid">
+            <label class="field"><span>Pages analysées</span><input type="number" id="setWebPages" min="1" max="5" step="1"></label>
+            <label class="field"><span>Délai max (s)</span><input type="number" id="setWebTimeout" min="3" max="20" step="1"></label>
+            <label class="field"><span>Profondeur (0 rapide → 3 très profond)</span>
+              <select id="setWebDepth">
+                <option value="0">0 — rapide</option>
+                <option value="1">1 — standard</option>
+                <option value="2">2 — approfondi</option>
+                <option value="3">3 — très profond</option>
+              </select>
+            </label>
+            <label class="field"><span>Sources ciblées</span><input type="number" id="setWebResults" min="4" max="12" step="1"></label>
+            <label class="field"><span>Profondeur d'enquête (tours, 2–6)</span><input type="number" id="setResearchRounds" min="2" max="6" step="1"></label>
+            <label class="field"><span>Durée max d'enquête (s)</span><input type="number" id="setResearchBudget" min="60" max="600" step="30"></label>
+            <label class="field"><span>Sous-tâches max (grande tâche, 2–10)</span><input type="number" id="setTaskflowMax" min="2" max="10" step="1"></label>
+            <label class="field"><span>Durée max grande tâche (s)</span><input type="number" id="setTaskflowBudget" min="120" max="900" step="60"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="setWebRelay"><span>Autoriser le relais r.jina.ai si DuckDuckGo bloque</span></label>
+          <label class="check"><input type="checkbox" id="setWebPlanner"><span>Planification des requêtes par le modèle local (mots-clés multilingues, angles variés)</span></label>
+          <p class="muted small">Sans instance SearXNG, Local Chat interroge DuckDuckGo. Si DuckDuckGo bloque la requête, un relais gratuit (r.jina.ai) est utilisé : la question est alors transmise à ce service tiers. Ces moteurs publics peuvent limiter les requêtes.</p>
+          <p class="muted small">La planification utilise le modèle déjà chargé pour quelques centaines de jetons avant chaque recherche (et pendant le Deep Research) : requêtes plus précises, plus variées, dans les langues pertinentes selon le contexte (arabe pour l'Algérie, hébreu pour Israël, anglais pour la technique…). Pendant le Deep Research, le modèle joue le rôle de chef d'enquête : il classe la mission (personne, entreprise, fraude, rumeur…), choisit les actions à chaque tour (recherche, lecture de page, WHOIS, DNS, certificat TLS, archives) et rédige le dossier final avec son niveau de confiance. Désactivable si le modèle est trop lent : l'enquête tourne alors en mode heuristique.</p>
+          <div class="row end"><button class="btn btnGhost" id="saveWebSearch"><svg><use href="#i-check"/></svg><span>Enregistrer la recherche web</span></button></div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-shield"/></svg><h3>Sécurité</h3></div>
+          <p class="muted small">Un PIN protège l'accès depuis le réseau local. Laisse vide pour désactiver.</p>
+          <div class="row gap">
+            <label class="field grow"><span>PIN d'accès</span><input type="password" id="setPin" placeholder="Aucun PIN" autocomplete="new-password"></label>
+            <button class="btn btnGhost" id="savePin"><svg><use href="#i-lock"/></svg><span>Appliquer</span></button>
+          </div>
+          <div class="row end"><button class="btn btnGhost btnSmall" id="lockNow"><svg><use href="#i-lock"/></svg><span>Verrouiller maintenant</span></button></div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-folder"/></svg><h3>Données</h3></div>
+          <div class="row wrap gap">
+            <button class="btn btnGhost btnSmall" id="exportAll"><svg><use href="#i-download"/></svg><span>Exporter tout</span></button>
+            <button class="btn btnGhost btnSmall" id="importAll"><svg><use href="#i-upload"/></svg><span>Importer</span></button>
+            <button class="btn btnGhost btnSmall" id="exportCurrent"><svg><use href="#i-file"/></svg><span>Chat en Markdown</span></button>
+            <button class="btn btnGhost btnSmall danger" id="clearAll"><svg><use href="#i-trash"/></svg><span>Tout effacer</span></button>
+          </div>
+          <p class="muted small">Les conversations restent dans ce navigateur, jamais sur un serveur distant.</p>
+          <input type="file" id="importInput" accept="application/json,.json" hidden>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-sun"/></svg><h3>Apparence</h3></div>
+          <div class="segmented" id="themeSeg">
+            <button data-theme-choice="auto">Auto</button>
+            <button data-theme-choice="dark">Sombre</button>
+            <button data-theme-choice="light">Clair</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="api" hidden>
+        <div class="paneHead">
+          <div>
+            <h2>API locale</h2>
+            <p class="muted">Pilote Local Chat depuis un script, sans passer par l'interface.</p>
+          </div>
+          <a class="btn btnGhost btnSmall" href="/openapi.json" target="_blank" rel="noopener">
+            <svg><use href="#i-download"/></svg><span>OpenAPI</span>
+          </a>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-globe"/></svg><h3>Points d'entrée</h3></div>
+          <dl class="kv apiKV">
+            <dt>Application</dt><dd><code id="apiBase">—</code></dd>
+            <dt>Moteur llama.cpp</dt><dd><code id="apiEngine">—</code></dd>
+            <dt>Modèle actif</dt><dd id="apiModel">—</dd>
+            <dt>Authentification</dt><dd id="apiAuth">—</dd>
+          </dl>
+          <p class="muted small">Le moteur n'écoute que sur <code>127.0.0.1</code>. L'application est joignable depuis le réseau local. Si un PIN est défini, ajoute <code>X-PIN: ton_pin</code> à chaque requête <code>/api/*</code>.</p>
+          <div class="row wrap gap">
+            <button class="btn btnGhost btnSmall" data-copy-text-target="apiBase"><svg><use href="#i-copy"/></svg><span>Copier l'URL</span></button>
+            <button class="btn btnGhost btnSmall" data-copy-text-target="apiEngine"><svg><use href="#i-copy"/></svg><span>Copier l'URL moteur</span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-spark"/></svg><h3>Démarrage rapide</h3></div>
+          <ol class="apiSteps">
+            <li>Charge un modèle avec <code>POST /api/load</code>.</li>
+            <li>Envoie un message avec <code>POST /api/chat</code> (flux SSE).</li>
+            <li>Ou appelle directement le moteur, compatible OpenAI.</li>
+          </ol>
+          <div class="apiCode">
+            <div class="apiCodeBar"><span>curl · application</span><button class="codeCopy" data-copy-code>Copier</button></div>
+            <pre><code id="apiCurlApp">—</code></pre>
+          </div>
+          <div class="apiCode">
+            <div class="apiCodeBar"><span>curl · moteur OpenAI</span><button class="codeCopy" data-copy-code>Copier</button></div>
+            <pre><code id="apiCurlEngine">—</code></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-settings"/></svg><h3>Endpoints application</h3></div>
+          <div class="apiList">
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/info</code><span>Modèles, configuration publique et URLs réseau.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/models</code><span>Liste des GGUF, projecteurs et état du moteur.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/status</code><span>État, modèle actif, RAM et CPU du moteur.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/stats</code><span>Compteurs, dernier débit, système et uptime.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/config</code><span>Configuration de génération et état du PIN.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod put">PUT</span><code>/api/config</code><span>Modifie prompt système, température, PIN, etc.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/auth</code><span>Vérifie le PIN. Exempté du middleware d'accès.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/load</code><span>Charge un modèle, avec projecteur et réglages optionnels.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/unload</code><span>Arrête le moteur et libère la mémoire.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/restart</code><span>Recharge le modèle actif avec les mêmes réglages.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/chat</code><span>Chat en streaming SSE. Requiert un modèle chargé.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/web/search?q=...</code><span>Recherche web optionnelle : SearXNG puis DuckDuckGo, avec relais si nécessaire.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/web/searxng/test?url=...</code><span>Teste une instance SearXNG et vérifie que le format JSON est disponible.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/logs</code><span>Journaux incrémentaux du moteur et de l'application.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod delete">DELETE</span><code>/api/logs</code><span>Vide les journaux en mémoire.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/pdf/status</code><span>État de PyMuPDF, RapidOCR et du modèle arabe.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/pdf/extract</code><span>Extrait le texte d'un PDF (corps binaire, paramètres mode, dpi, pages, lang).</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/pdf/jobs</code><span>Lance une extraction OCR en arrière-plan avec progression.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/pdf/jobs/{id}</code><span>Suivi et résultat d'une tâche PDF.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod delete">DELETE</span><code>/api/pdf/jobs/{id}</code><span>Annule une extraction PDF en cours.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/files</code><span>Liste les fichiers de l'espace de travail.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/files/content</code><span>Lit un fichier texte de l'espace de travail.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/files/save</code><span>Crée ou remplace un fichier texte.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/files/upload</code><span>Importe un fichier brut dans l'espace de travail.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/files/download</code><span>Télécharge un fichier de l'espace de travail.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod delete">DELETE</span><code>/api/files</code><span>Supprime un fichier de l'espace de travail.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/files/folder</code><span>Crée un dossier dans l'espace de travail.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/system</code><span>Détecte CPU, RAM, GPU et recommande des modèles.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/conversations</code><span>Liste les conversations synchronisées en SQLite.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/conversations/{id}</code><span>Récupère une conversation complète.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod put">PUT</span><code>/api/conversations/{id}</code><span>Crée ou met à jour une conversation.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod delete">DELETE</span><code>/api/conversations/{id}</code><span>Supprime une conversation.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/conversations/import</code><span>Importe des conversations locales dans SQLite.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/settings</code><span>Lit les préférences persistées côté serveur.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod put">PUT</span><code>/api/settings</code><span>Enregistre les préférences côté serveur.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/workspace/git/init</code><span>Initialise Git dans l'espace de travail.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/agent/status</code><span>État de la tâche Aider, sortie et fichiers modifiés.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/agent</code><span>Lance une tâche Aider en streaming SSE.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/agent/stop</code><span>Arrête la tâche Aider en cours.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/api/agent/v1/models</code><span>Proxy local OpenAI utilisé par Aider.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/api/agent/v1/chat/completions</code><span>Proxy local OpenAI utilisé par Aider.</span></div>
+          </div>
+          <p class="muted small">Réponses JSON, sauf <code>/api/chat</code> qui renvoie un flux SSE compatible avec les chunks OpenAI.</p>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-cpu"/></svg><h3>Endpoints moteur</h3></div>
+          <div class="apiList">
+            <div class="apiEndpoint"><span class="apiMethod post">POST</span><code>/v1/chat/completions</code><span>Chat compatible OpenAI, en streaming ou non.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/v1/models</code><span>Modèle actuellement servi par llama.cpp.</span></div>
+            <div class="apiEndpoint"><span class="apiMethod get">GET</span><code>/health</code><span>État de disponibilité du moteur.</span></div>
+          </div>
+          <p class="muted small">Le port moteur est interne et n'écoute que sur <code>127.0.0.1</code>. Le modèle doit d'abord être chargé par l'application.</p>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-file"/></svg><h3>Comprendre le code</h3></div>
+          <ul class="apiNotes">
+            <li><code>server.py</code> : FastAPI, lance et arrête <code>llama-server.exe</code>, relaie le flux SSE, gère le PIN, les fichiers et les statistiques.</li>
+            <li><code>static/app.js</code> : interface, conversations locales, Markdown, pièces jointes et rendu du streaming.</li>
+            <li><code>config.json</code> : modèle par défaut, ports, prompt système et PIN.</li>
+            <li><code>workspace/</code> : fichiers créés ou importés. <code>../models_gguf</code> : GGUF. <code>../llama_bin</code> : moteur Windows.</li>
+          </ul>
+          <p class="muted small">Aucune requête ne sort par défaut. La recherche web est optionnelle et envoie uniquement la question aux moteurs choisis. Si le relais r.jina.ai est utilisé, la question passe aussi par ce service tiers. Swagger reste désactivé ; le schéma OpenAPI est disponible via le bouton en haut.</p>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="about" hidden>
+        <div class="paneHead"><div><h2>Informations</h2><p class="muted">Tout tourne sur cet ordinateur.</p></div></div>
+        <div class="card statsCard" id="aboutStats"></div>
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-globe"/></svg><h3>Accès réseau</h3></div>
+          <div class="lanList" id="lanList"></div>
+          <p class="muted small">Sur le même Wi-Fi, ouvre cette adresse depuis un téléphone ou un autre PC. Le pare-feu Windows peut demander une autorisation.</p>
+        </div>
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-cpu"/></svg><h3>Système</h3></div>
+          <dl class="kv" id="aboutSystem"></dl>
+        </div>
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-cpu"/></svg><h3>Matériel</h3></div>
+          <p class="muted small">Détection locale du processeur, de la mémoire et recommandation de modèle.</p>
+          <div class="hardwareSummary" id="hardwareSummary"></div>
+          <div class="modelRecommendation" id="modelRecommendation"></div>
+        </div>
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-power"/></svg><h3>Moteur</h3></div>
+          <div class="row wrap gap">
+            <button class="btn btnGhost btnSmall" id="restartEngine"><svg><use href="#i-refresh"/></svg><span>Redémarrer</span></button>
+            <button class="btn btnGhost btnSmall" id="aboutUnload"><svg><use href="#i-stop"/></svg><span>Décharger</span></button>
+          </div>
+        </div>
+          <p class="aboutFoot">Local Chat <span id="appVersion">1.3.0</span> · llama.cpp · recherche web optionnelle</p>
+      </section>
+    </div>
+  </aside>
+</div>
+
+<div class="modal" id="pinModal" hidden>
+  <div class="modalCard">
+    <div class="modalIcon"><svg><use href="#i-lock"/></svg></div>
+    <h2>Accès protégé</h2>
+    <p class="muted">Saisis le PIN défini dans le fichier de configuration de l'application.</p>
+    <form id="pinForm">
+      <label class="field"><span>PIN</span><input type="password" id="pinInput" inputmode="numeric" autocomplete="current-password" autofocus></label>
+      <label class="check"><input type="checkbox" id="pinRemember"><span>Se souvenir sur cet appareil</span></label>
+      <p class="formError" id="pinError" hidden></p>
+      <button class="btn btnPrimary wide" type="submit"><svg><use href="#i-lock"/></svg><span>Déverrouiller</span></button>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="fileModal" hidden>
+  <div class="modalCard wide">
+    <div class="modalHead">
+      <div><h2 id="fileModalTitle">Fichier</h2><p class="muted mono" id="fileModalPath"></p></div>
+      <button class="iconBtn" id="fileModalClose" aria-label="Fermer"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <label class="field"><span>Nom</span><input type="text" id="fileModalName" placeholder="notes.md"></label>
+    <label class="field grow"><span>Contenu</span><textarea id="fileModalContent" rows="16" spellcheck="false"></textarea></label>
+    <div class="row end">
+      <button class="btn btnGhost" id="fileModalDownload"><svg><use href="#i-download"/></svg><span>Télécharger</span></button>
+      <button class="btn btnGhost danger" id="fileModalDelete"><svg><use href="#i-trash"/></svg><span>Supprimer</span></button>
+      <button class="btn btnPrimary" id="fileModalSave"><svg><use href="#i-check"/></svg><span>Enregistrer</span></button>
+    </div>
+    <p class="formError" id="fileModalError" hidden></p>
+  </div>
+</div>
+
+<div class="modal" id="folderModal" hidden role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
+  <div class="modalCard folderCard">
+    <div class="modalIcon"><svg><use href="#i-folder"/></svg></div>
+    <h2 id="folderModalTitle">Nouveau dossier</h2>
+    <p class="muted">Crée un dossier dans l'espace de travail.</p>
+    <label class="field"><span>Nom du dossier</span>
+      <input type="text" id="folderName" placeholder="projets" aria-label="Nom du dossier" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="formError" id="folderError" hidden role="alert"></p>
+    <div class="row end gap">
+      <button type="button" class="btn btnGhost" id="folderCancel">Annuler</button>
+      <button type="button" class="btn btnPrimary" id="folderCreate"><svg><use href="#i-check"/></svg><span>Créer</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="paletteOverlay" id="commandPalette" hidden role="dialog" aria-modal="true" aria-label="Palette de commandes">
+  <div class="palette">
+    <div class="paletteSearch">
+      <svg aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="commandInput" type="text" role="combobox" aria-expanded="true" aria-controls="commandList" aria-autocomplete="list" aria-label="Rechercher une commande" placeholder="Rechercher une commande..." autocomplete="off" spellcheck="false">
+      <kbd>Échap</kbd>
+    </div>
+    <div class="paletteList" id="commandList" role="listbox" aria-label="Commandes"></div>
+    <div class="paletteEmpty" id="commandEmpty" hidden>
+      <strong>Aucun résultat</strong>
+      <span>Essaie un autre mot-clé.</span>
+    </div>
+    <div class="paletteFoot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> naviguer</span>
+      <span><kbd>Entrée</kbd> exécuter</span>
+      <span><kbd>Échap</kbd> fermer</span>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<noscript><div class="noscript">Active JavaScript pour utiliser Local Chat.</div></noscript>
+<script src="/assets/app.js" defer></script>
+<script>
+(function () {
+  var list = document.getElementById('appList');
+  var refreshBtn = document.getElementById('appsRefreshBtn');
+  var launchAllBtn = document.getElementById('appsLaunchAll');
+  if (!list) return;
+
+  var ICONS = { globe: '#i-globe', spark: '#i-spark', file: '#i-file', download: '#i-download' };
+  var apps = [];
+  var busy = false;
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function render() {
+    list.innerHTML = '';
+    if (!apps.length) {
+      list.innerHTML = '<div class="appEmpty">Aucune application.</div>';
+      return;
+    }
+    apps.forEach(function (app) {
+      var row = document.createElement('div');
+      row.className = 'appRow' + (app.running ? ' isRunning' : '');
+      row.dataset.app = app.id;
+      var icon = ICONS[app.icon] || '#i-globe';
+      var status = app.running ? 'En ligne' : (app.startable ? 'Arretee' : 'Indisponible');
+      var action = app.running ? 'Ouvrir' : (app.startable ? 'Lancer' : '-');
+      row.innerHTML =
+        '<span class="appIcon"><svg><use href="' + icon + '"/></svg></span>' +
+        '<span class="appText"><strong>' + escapeHtml(app.label) + '</strong><small>' + status + '</small></span>' +
+        '<span class="appDot' + (app.running ? ' on' : '') + '"></span>' +
+        '<button class="appAction" type="button"' + (app.running || app.startable ? '' : ' disabled') + '>' + action + '</button>';
+      list.appendChild(row);
+    });
+  }
+
+  function loadApps(withRender) {
+    return fetch('/api/apps', { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      var next = Array.isArray(data.apps) ? data.apps : [];
+      if (withRender !== false) { apps = next; render(); }
+      return next;
+    });
+  }
+
+  function startApp(id) {
+    return fetch('/api/apps/' + encodeURIComponent(id) + '/start', { method: 'POST' }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.detail || ('HTTP ' + res.status));
+        return data;
+      });
+    });
+  }
+
+  function waitRunning(id, timeoutMs) {
+    var end = Date.now() + (timeoutMs || 25000);
+    function tick() {
+      if (Date.now() > end) return Promise.resolve(false);
+      return new Promise(function (resolve) { setTimeout(resolve, 700); }).then(function () {
+        return loadApps(false).then(function (next) {
+          var app = next.find(function (a) { return a.id === id; });
+          return app && app.running ? true : tick();
+        }).catch(function () { return tick(); });
+      });
+    }
+    return tick();
+  }
+
+  function setBusy(value) {
+    busy = value;
+    if (launchAllBtn) launchAllBtn.disabled = value;
+  }
+
+  list.addEventListener('click', function (event) {
+    var btn = event.target.closest('.appAction');
+    if (!btn || busy || btn.disabled) return;
+    var row = btn.closest('.appRow');
+    if (!row) return;
+    var app = apps.find(function (a) { return a.id === row.dataset.app; });
+    if (!app) return;
+    if (app.running) {
+      window.open(app.url, '_blank', 'noopener');
+      return;
+    }
+    if (!app.startable) return;
+    setBusy(true);
+    btn.disabled = true;
+    btn.textContent = 'Demarrage...';
+    startApp(app.id).then(function () {
+      return waitRunning(app.id, 30000);
+    }).then(function (ok) {
+      if (ok) window.open(app.url, '_blank', 'noopener');
+    }).catch(function (err) {
+      window.alert('Impossible de lancer ' + app.label + ' : ' + err.message);
+    }).then(function () {
+      setBusy(false);
+      loadApps(true).catch(function () {});
+    });
+  });
+
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', function () {
+      loadApps(true).catch(function () {});
+    });
+  }
+
+  if (launchAllBtn) {
+    launchAllBtn.addEventListener('click', function () {
+      if (busy) return;
+      setBusy(true);
+      launchAllBtn.textContent = 'Demarrage...';
+      var targets = apps.filter(function (a) { return !a.running && a.startable; });
+      var chain = Promise.resolve();
+      targets.forEach(function (app) {
+        chain = chain.then(function () { return startApp(app.id).catch(function () {}); });
+      });
+      chain.then(function () {
+        return new Promise(function (resolve) { setTimeout(resolve, 1200); });
+      }).then(function () {
+        return loadApps(true);
+      }).catch(function () {}).then(function () {
+        setBusy(false);
+        launchAllBtn.textContent = 'Tout lancer';
+      });
+    });
+  }
+
+  loadApps(true).catch(function () {
+    list.innerHTML = '<div class="appEmpty">Impossible de charger les applications.</div>';
+  });
+})();
+</script>
+
+<style>
+        .modelMenuItem {
+          padding: 8px 12px;
+          cursor: pointer;
+          color: #d1d5db;
+          font-size: 14px;
+          border-radius: 4px;
+          margin: 2px 0;
+        }
+        .modelMenuItem:hover {
+          background: #3f4456;
+          color: #f9fafb;
+        }
+        .modelMenuItem.selected {
+          background: #2563eb;
+          color: #f9fafb;
+        }
+        .modelName {
+          font-weight: 500;
+          display: block;
+          margin-bottom: 4px;
+          font-size: 14px;
+        }
+        .modelSize {
+          font-size: 12px;
+          color: #9ca3af;
+          display: block;
+        }
+        .toast {
+          font-size: 14px;
+          position: fixed;
+          bottom: 20px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: #1f2937;
+          color: #f9fafb;
+          padding: 12px 20px;
+          border-radius: 6px;
+          margin: 0 10px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+          z-index: 1000;
+          animation: slideIn 0.3s ease-out;
+        }
+        .toast.error {
+          background: #dc2626;
+          color: #f9fafb;
+        }
+        @keyframes slideIn {
+          from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+          to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+</style></body>
+</html>

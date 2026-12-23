@@ -1,0 +1,20 @@
+# Gateway unique : orchestrateur, outils, RAG, portail
+id: gateway
+name: gateway
+type: http
+enabled: true
+port: 8000
+description: Orchestrateur unique, registre d'outils, portail, RAG, workflows.
+adapter: builtin
+health:
+  endpoint: http://127.0.0.1:8000/healthz
+  timeout_seconds: 5
+lifecycle:
+  order: 30
+  wave: 2
+  builtin: true
+  timeout_s: 120
+  health_match: "gateway.server:app"
+capacities:
+  - name: chef_run
+  - name: semantic_search

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord - Système Autonome</title>
+    <style>
+        /* === VARIABLES CSS === */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+            --info-color: #3498db;
+            --warning-color: #f39c12;
+            --text-color: #ecf0f1;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        /* === RESET DE BASE === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: var(--text-color);
+        }
+
+        /* === EN-TÊTE ============= */
+        header {
+            background: rgba(44, 62, 80, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* === BOUTON MINIVERSE ===== */
+        .miniverse-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.3);
+        }
+
+        .miniverse-btn:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        .miniverse-btn:active {
+            transform: translateY(0);
+        }
+
+        /* === CONTENeur PRINCIPAL ==== */
+        .main-content {
+            max-width: 1200px;
+            margin: 80px auto 20px;
+            padding: 0 2rem;
+        }
+
+        /* === CARTE TÂCHE EN COURS ===== */
+        .task-card {
+            background: rgba(44, 62, 80, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .task-card:hover {
+            border-color: rgba(231, 76, 60, 0.3);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .task-title {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        .task-status {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 10px;
+            background: var(--accent-color);
+            color: white;
+        }
+
+        /* === BARRE DE PROGRESSION ===== */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin: 0.5rem 0;
+            font-size: 0.85rem;
+            color: var(--text-color);
+        }
+
+        /* === DÉTAILS DE L'ÉTAPE ===== */
+        .step-details {
+            margin-top: 1rem;
+        }
+
+        .step-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .step-item {
+            padding: 0.5rem;
+            background: rgba(52, 73, 94, 0.3);
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+
+        .step-label {
+            font-weight: 600;
+            color: var(--secondary-color);
+            display: block;
+            margin-bottom: 0.2rem;
+        }
+
+        .step-value {
+            color: var(--accent-color);
+        }
+
+        /* === STATUT SYSTÈME ===== */
+        .system-status {
+            background: rgba(44, 62, 80, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+        }
+
+        .status-label {
+            color: var(--secondary-color);
+        }
+
+        .status-value {
+            color: var(--accent-color);
+            font-weight: 500;
+        }
+
+        .status-item.warning .status-value {
+            color: var(--warning-color);
+        }
+
+        .status-item.info .status-value {
+            color: var(--info-color);
+        }
+
+        /* === PIED DE PAGE ===== */
+        footer {
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.75rem;
+            color: rgba(236, 240, 241, 0.5);
+        }
+
+        /* === RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .main-content {
+                margin-top: 120px;
+            }
+
+            .step-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- EN-TÊTE -->
+    <header>
+        <div class="header-content">
+            <h1 class="header-title">🏠 Tableau de Bord Système</h1>
+            <button class="miniverse-btn" onclick="openMiniverse()">🌐 Miniverse</button>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <div class="main-content">
+        
+        <!-- CARTE TÂCHE EN COURS -->
+        <div class="task-card" id="taskCard">
+            <div class="task-header">
+                <span class="task-title">Tâche en cours</span>
+                <span class="task-status" id="taskStatus">En attente</span>
+            </div>
+            
+            <!-- Barre de progression -->
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <div class="progress-text" id="progressText">0 % / 16 étapes</div>
+            
+            <!-- Détails de l'étape -->
+            <div class="step-details" id="stepDetails">
+                <div class="step-info">
+                    <div class="step-item">
+                        <span class="step-label">Étape actuelle</span>
+                        <span class="step-value" id="stepValue">1</span>
+                    </div>
+                    <div class="step-item">
+                        <span class="step-label">Progression</span>
+                        <span class="step-value" id="progressPercent">0%</span>
+                    </div>
+                </div>
+                <div class="step-info">
+                    <div class="step-item">
+                        <span class="step-label">État</span>
+                        <span class="step-value" id="stateValue">Idéal</span>
+                    </div>
+                    <div class="step-item">
+                        <span class="step-label">Tâche ID</span>
+                        <span class="step-value" id="taskId">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STATUT SYSTÈME -->
+        <div class="system-status" id="systemStatus">
+            <h4 style="margin-bottom: 1rem; color: var(--accent_color);">📊 État du Système</h4>
+            <div class="status-item info">
+                <span class="status-label">Gateway</span>
+                <span class="status-value" id="gatewayStatus">--</span>
+            </div>
+            <div class="status-item info">
+                <span class="status-label">Miniverse</span>
+                <span class="status-value" id="miniverseStatus">--</span>
+            </div>
+            <div class="status-item info">
+                <span class="status-label">Tâche active</span>
+                <span class="status-value" id="activeTask">Aucune</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- PIED DE PAGE -->
+    <footer>
+        <p>Système Autonome v2.0 | Interface utilisateur améliorée</p>
+    </footer>
+
+    <!-- SCRIPT PRINCIPAL -->
+    <script>
+        // === DONNÉES SIMULÉES (à remplacer par données réelles) ===
+        let currentStep = 1;
+        let totalSteps = 16;
+        let progress = 0;
+        let isRunning = false;
+        
+        // Simulation de mise à jour toutes les 2 secondes
+        setInterval(() => {
+            // Simulation de progression (enlever ce bloc dans la version réelle)
+            if (isRunning && progress < 100) {
+                progress += Math.random() * 5;
+                if (progress > 100) progress = 100;
+                
+                // Simulation de changement d'étape toutes les 4 étapes
+                if (Math.random() > 0.7 && currentStep < totalSteps) {
+                    currentStep++;
+                    document.getElementById('stepValue').textContent = currentStep;
+                }
+                
+                document.getElementById('progressFill').style.width = progress + '%';
+                document.getElementById('progressText').textContent = Math.round(progress) + ' % / 16 étapes';
+            }
+        }, 2000);
+
+        // === FONCTIONS UTILISATEUR ===
+
+        // Ouvrir Miniverse
+        function openMiniverse() {
+            window.open('http://localhost:4321', '_blank');
+        }
+
+        // Mettre à jour l'interface avec les données réelles
+        function updateInterface(statusData) {
+            if (!statusData) return;
+            
+            // Mise à jour de l'étape
+            if (statusData.current_step) {
+                document.getElementById('stepValue').textContent = 
+                    Math.min(parseInt(statusData.current_step) || 1, totalSteps);
+            }
+            
+            // Mise à jour de la progression
+            if (statusData.progress_percent !== undefined) {
+                progress = statusData.progress_percent;
+                document.getElementById('progressFill').style.width = progress + '%';
+                document.getElementById('progressText').textContent = Math.round(progress) + ' % / 16 étapes';
+            }
+            
+            // Mise à jour de l'état
+            const etatMap = {
+                working: 'En cours',
+                completed: 'Terminé',
+                error: 'Erreur',
+                idle: 'Idle'
+            };
+            const etatAffichage = etatMap[status.status] || status.status;
+            document.getElementById('stateValue').textContent = etatAffichage;
+            
+            // ID de tâche
+            document.getElementById('taskId').textContent = 
+                status.task_id || '--';
+            
+            // Message
+            if (status.message) {
+                document.querySelector('.step-item:last-child .step-value').textContent = 
+                    status.message.substring(0, 30);
+            }
+        }
+
+        // Simuler des mises à jour toutes les 3s (à commenter dans la version réelle)
+        setTimeout(() => {
+            // Exemple de mise à jour après 3s
+            updateInterface({
+                current_step: 1,
+                progress_percent: 6,
+                status: 'working',
+                message: 'Création du contenu de la page 1 sur 16'
+            });
+        }, 3000);
+
+        // Au chargement, afficher l'état par défaut
+        document.getElementById('taskStatus').textContent = 'En attente';
+        document.getElementById('progressText').textContent = '0 % / 16 étapes';
+    </script>
+</body>
+</html>

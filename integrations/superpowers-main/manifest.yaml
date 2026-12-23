@@ -1,0 +1,86 @@
+# Manifest d'intégration pour superpowers-main
+# Source unique de vérité : l'orchestrateur gateway lit ce fichier.
+
+id: superpowers
+name: superpowers - Suite d'outils de productivité
+type: http
+description: |
+  Suite d'outils de productivité Node.js pour l'automatisation,
+  le traitement de fichiers, les commandes système et bien plus.
+start_cmd: node server.js --LLM_BASE_URL http://127.0.0.1:8000
+stop_cmd: curl -X POST http://127.0.0.1:3009/api/agent/stop --data '{}'
+restart_cmd: curl -X POST http://127.0.0.1:3009/api/agent/stop && sleep 2 && node server.js --LLM_BASE_URL http://127.0.0.1:8000
+work_dir: integrations/superpowers-main
+port: 3009
+llm_base_url: "http://127.0.0.1:8000"
+shared_dir: shared/superpowers
+
+# Santé : endpoint + code attendu + délai d'attente
+health:
+  endpoint: http://127.0.0.1:3009/api/superpowers/status
+  method: GET
+  expected_status: 200
+  timeout_seconds: 5
+  expected_json_keys: ["status", "active_tools", "version"]
+
+# Capacités (actions avec schéma JSON Schema)
+capacities:
+  - name: list_files
+    description: Lister fichiers dans répertoire partagé
+    risk: read
+    schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: string
+          description: Chemin du répertoire (doit commencer par shared/)
+    typical_duration_seconds: 2
+    risk: read
+
+  - name: get_status
+    description: Récupérer l'état du service superpowers
+    risk: read
+    schema:
+      type: object
+      properties:
+        status:
+          type: string
+          description: État du service
+        active_tools:
+          type: integer
+          description: Nombre d'outils actifs
+    typical_duration_seconds: 2
+    risk: read
+
+  - name: run_command
+    description: Exécuter une commande shell blanche listée
+    risk: write_reversible
+    schema:
+      type: object
+      required: [cmd]
+      properties:
+        cmd:
+          type: string
+          description: Commande shell à exécuter (doit être dans la liste blanche)
+        args:
+          type: object
+          description: Arguments optionnels
+    typical_duration_seconds: varies
+    risk: write_reversible
+
+# Approbation requise
+approval_required:
+  - run_command
+
+# Dépendances
+dependencies:
+  - gateway (port 8000, LLM_BASE_URL)
+  - Node.js >= 18
+
+# Notes
+notes: |
+  - Dépôt en lecture seule ; wrapper server.js à créer
+  - Doit lire LLM_BASE_URL depuis l'environnement
+  - Écriture réservée au dossier shared/superpowers/
+  - Outils de productivité et automatisation Node.js

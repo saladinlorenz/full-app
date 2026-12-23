@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miniverse · LLM Pilot</title>
+<style>
+  :root { color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 "Segoe UI",system-ui,sans-serif; background:#191a1d; color:#f2f1ef; }
+  a, button { color:#f2bd7d; font:inherit; }
+  a:focus-visible, button:focus-visible { outline:2px solid #f2bd7d; outline-offset:2px; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 15px; border-bottom:1px solid #34353a; }
+  header h1 { font-size:16px; margin:0; margin-inline-end:auto; }
+  #connection { font-size:12px; color:#b9b6b3; }
+  #connection.connected { color:#89d6aa; }
+  .embed header h1, .embed #back { display:none; }
+  .embed #connection { margin-inline-end:auto; }
+  .world-layout { display:grid; grid-template-columns:minmax(185px, 260px) minmax(0,1fr); height:calc(100dvh - 48px); }
+  aside { overflow:auto; background:#212226; border-inline-end:1px solid #34353a; padding:13px; }
+  h2 { margin:5px 0 9px; font-size:13px; }
+  aside section + section { border-top:1px solid #34353a; margin-top:15px; padding-top:9px; }
+  .empty { color:#b9b6b3; font-size:12px; }
+  .card { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; padding:8px; border:1px solid #393a40; background:#27282d; border-radius:8px; margin-top:7px; overflow-wrap:anywhere; }
+  .agent-state { color:#b9b6b3; font-size:11px; margin-inline-start:auto; }
+  .card[data-state="working"] .agent-state { color:#8bdcb0; }
+  .card[data-state="thinking"] .agent-state { color:#f2bd7d; }
+  .card[data-state="offline"] { opacity:.65; }
+  .card small { width:100%; color:#c6c3c0; font-size:11px; }
+  .card progress { width:100%; height:5px; accent-color:#f2bd7d; }
+  .card[data-state="working"] { border-color:#527461; }
+  .card button { background:transparent; border:0; padding:0; text-align:start; cursor:pointer; overflow-wrap:anywhere; }
+  .card button:hover { text-decoration:underline; }
+  .world-stage { min-width:0; min-height:0; position:relative; background:#17181b; }
+  iframe { display:block; width:100%; height:100%; border:0; }
+  .world-empty { margin:auto; max-width:420px; padding:25px; text-align:center; color:#b9b6b3; }
+  .world-stage:has(iframe[hidden]) { display:grid; align-items:center; }
+  [hidden] { display:none!important; }
+  @media(max-width:620px) {
+    .world-layout { display:flex; flex-direction:column-reverse; }
+    .world-stage { min-height:260px; flex:1; }
+    aside { max-height:40vh; border:0; border-top:1px solid #34353a; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Miniverse</h1>
+  <span id="connection" role="status"></span>
+  <a id="open" target="_blank" rel="noopener" hidden></a>
+  <a id="back" href="/"></a>
+</header>
+<div class="world-layout">
+  <aside>
+    <section><h2 id="activeTitle"></h2><div id="active"></div></section>
+    <section><h2 id="agentsTitle"></h2><div id="agents"></div></section>
+  </aside>
+  <div class="world-stage">
+    <iframe id="worldCanvas" title="Miniverse" hidden></iframe>
+    <p id="emptyWorld" class="world-empty"></p>
+  </div>
+</div>
+<script>
+"use strict";
+const query = new URLSearchParams(location.search);
+const embed = query.get("embed") === "1";
+const lang = ["fr","en","ar"].includes(query.get("lang")) ? query.get("lang") : "fr";
+document.documentElement.lang = lang;
+document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+document.body.classList.toggle("embed", embed);
+const labels = {
+  fr:{open:"Monde plein écran",back:"Portail",active:"Outils en cours",agents:"Personnages",connect:"Connexion à Miniverse…",online:"Monde connecté",sync:"Monde connecté · synchronisation en attente",offline:"Miniverse indisponible",disabled:"Miniverse désactivé",noSteps:"Aucun outil en cours.",waiting:"Le workflow prépare les prochaines étapes.",noAgents:"Aucun personnage signalé.",state:{working:"En action",thinking:"Prépare",idle:"En attente",sleeping:"En veille",offline:"Hors ligne",error:"Erreur",speaking:"Parle"}},
+  en:{open:"Full-screen world",back:"Portal",active:"Tools running",agents:"Avatars",connect:"Connecting to Miniverse…",online:"World connected",sync:"World connected · waiting for sync",offline:"Miniverse unavailable",disabled:"Miniverse disabled",noSteps:"No tools are running.",waiting:"The workflow is preparing its next steps.",noAgents:"No avatars have checked in.",state:{working:"Working",thinking:"Preparing",idle:"Idle",sleeping:"Sleeping",offline:"Offline",error:"Error",speaking:"Speaking"}},
+  ar:{open:"العالم بملء الشاشة",back:"البوابة",active:"الأدوات قيد التشغيل",agents:"الشخصيات",connect:"جارٍ الاتصال بـ Miniverse…",online:"العالم متصل",sync:"العالم متصل · في انتظار المزامنة",offline:"Miniverse غير متاح",disabled:"Miniverse معطّل",noSteps:"لا توجد أدوات قيد التشغيل.",waiting:"يجري تجهيز الخطوات التالية.",noAgents:"لم تظهر أي شخصية.",state:{working:"يعمل",thinking:"يُحضّر",idle:"في الانتظار",sleeping:"في وضع السكون",offline:"غير متصل",error:"خطأ",speaking:"يتحدث"}}
+}[lang];
+const el = id => document.getElementById(id);
+function textNode(tag, text, cls) {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  if (cls) item.className = cls;
+  return item;
+}
+el("open").textContent=labels.open;
+el("back").textContent=labels.back;
+el("activeTitle").textContent=labels.active;
+el("agentsTitle").textContent=labels.agents;
+el("connection").textContent=labels.connect;
+el("emptyWorld").textContent=labels.connect;
+let previousActivity = "", previousAgents = "";
+function selectWorkflow(id) {
+  if (embed && window.parent !== window) {
+    window.parent.postMessage({type:"pilot.miniverse.workflow", id},location.origin);
+  } else {
+    const next = new URL("/",location.origin);
+    next.searchParams.set("workflow",id);
+    location.assign(next);
+  }
+}
+function renderActivity(activity) {
+  const steps = activity.steps || [];
+  const signature = JSON.stringify([activity.workflows, steps]);
+  if (signature === previousActivity) return;
+  previousActivity = signature;
+  const items = steps.map(step => {
+    const card = textNode("div","","card");
+    const link = textNode("button",step.tool);
+    link.onclick=()=>selectWorkflow(step.workflow_id);
+    card.append(link,textNode("small",step.workflow_id));
+    if(step.phase)card.append(textNode("small",step.phase));
+    if(typeof step.progress==="number"){
+      const progress=document.createElement("progress");
+      progress.max=1;
+      progress.value=step.progress;
+      progress.setAttribute("aria-label",step.phase||step.tool);
+      card.append(progress);
+    }
+    return card;
+  });
+  el("active").replaceChildren(...(items.length?items:[textNode("p",activity.workflows?labels.waiting:labels.noSteps,"empty")]));
+}
+function renderAgents(agents) {
+  const signature = JSON.stringify(agents.map(agent=>[agent.agent,agent.name,agent.state,agent.task]));
+  if (signature === previousAgents) return;
+  previousAgents = signature;
+  const items = agents.map(agent => {
+    const card=textNode("div","","card");
+    card.dataset.state=agent.state||"offline";
+    card.append(textNode("strong",agent.name||agent.agent),
+      textNode("span",labels.state[agent.state]||agent.state||labels.state.offline,"agent-state"));
+    if(agent.task)card.append(textNode("small",agent.task));
+    return card;
+  });
+  el("agents").replaceChildren(...(items.length?items:[textNode("p",labels.noAgents,"empty")]));
+}
+function renderConnection(status) {
+  const available = !!status.connected;
+  const projection = status.projection || {};
+  const syncing = !projection.connected || Date.now()/1000-projection.updated>45;
+  const message=available?(syncing?labels.sync:labels.online):(status.enabled?labels.offline:labels.disabled);
+  el("connection").textContent=message;
+  el("connection").classList.toggle("connected",available);
+  el("emptyWorld").textContent=message;
+  el("emptyWorld").hidden=available;
+  el("open").hidden=!available;
+  el("worldCanvas").hidden=!available;
+  if(available){
+    const world=new URL("/",location.origin);
+    world.protocol="http:";world.port=String(status.port);
+    el("open").href=world.href;
+    if(el("worldCanvas").getAttribute("src")!==world.href)el("worldCanvas").src=world.href;
+  } else {
+    el("worldCanvas").removeAttribute("src");
+  }
+}
+async function refresh() {
+  if(!document.hidden){
+    try{
+      const response=await fetch("/miniverse/status",{cache:"no-store"});
+      if(!response.ok)throw new Error(String(response.status));
+      const status=await response.json();
+      renderConnection(status);
+      renderActivity(status.activity);
+      renderAgents(status.agents||[]);
+    }catch(error){
+      renderConnection({enabled:true,connected:false});
+      el("active").replaceChildren(textNode("p",labels.offline,"empty"));
+      previousActivity="";
+      renderAgents([]);
+    }
+  }
+  setTimeout(refresh,2500);
+}
+refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="gateway-token" content="__GATEWAY_LOCAL_TOKEN__">
+<title>LLM Pilot — Chef d'orchestre</title>
+<link rel="stylesheet" href="/theme/theme.css">
+<style>
+:root{
+  --bg:#0a0e13; --panel:#111821; --panel2:#0d131a; --line:#223041;
+  --text:#e8eef6; --muted:#93a4b8; --accent:#4fd1c5; --accent2:#7c9cff;
+  --ok:#3ddc97; --warn:#ffb454; --bad:#ff6b6b; --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+#app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--panel2);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#07110f;font-weight:900}
+.brand small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav button{display:flex;align-items:center;gap:10px;background:transparent;border:1px solid transparent;color:var(--muted);padding:10px 11px;border-radius:9px;text-align:left;width:100%}
+.nav button:hover{color:var(--text);background:#16202b}
+.nav button.active{color:var(--text);background:#17222e;border-color:var(--line)}
+.nav .ico{width:20px;text-align:center}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.service{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:#54657a;display:inline-block;margin-right:6px}
+.dot.up{background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.5)}
+.dot.down{background:var(--bad)}
+.dot.warn{background:var(--warn);box-shadow:0 0 8px rgba(255,180,84,.45)}
+main{min-width:0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:rgba(10,14,19,.85);backdrop-filter:blur(8px);z-index:5}
+.topbar h1{font-size:16px;margin:0;font-weight:650}
+.topbar .sub{color:var(--muted);font-size:12px;margin-left:auto}
+.agent-context{position:relative;color:var(--muted);font-size:11px;max-width:340px}
+.agent-context summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#111b25;border-radius:8px;padding:6px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-context summary::-webkit-details-marker{display:none}
+.agent-context summary:hover{color:var(--text);border-color:#385267}
+.agent-context-label{overflow:hidden;text-overflow:ellipsis}
+.agent-context-panel{position:absolute;right:0;top:calc(100% + 8px);width:min(390px,calc(100vw - 30px));padding:12px;background:#111821;border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 35px rgba(0,0,0,.38);z-index:12}
+.agent-context-panel p{margin:0 0 9px;color:var(--muted);line-height:1.35}
+.agent-context-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.agent-context-cell{border:1px solid rgba(34,48,65,.8);border-radius:7px;padding:7px 8px;min-width:0}
+.agent-context-cell span{display:block;color:var(--muted);font-size:10px}
+.agent-context-cell b{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.agent-context-error{color:#ffd0d0!important}
+.top-video-btn{padding:7px 10px;font-size:12px;white-space:nowrap}
+select.lang{background:#16202b;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.iconbtn{background:#16202b;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 9px}
+.iconbtn:hover{color:var(--text)}
+.banner{margin:12px 22px 0;border:1px solid rgba(255,107,107,.45);background:rgba(255,107,107,.1);color:#ffd0d0;padding:10px 12px;border-radius:9px;display:flex;gap:12px;align-items:center}
+.banner button{margin-left:auto;background:none;border:0;color:#ffd0d0;font-size:18px}
+.view{display:none;flex:1;min-height:0;overflow:auto;padding:18px 22px}
+.view.active{display:block}
+#view-chat.active{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.chat-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0;flex:1}
+.chat-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.msg{max-width:min(760px,92%);padding:11px 14px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word;font-size:14px}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,#1f4b55,#233a5e);border:1px solid #2d5560}
+.msg.agent{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+.msg.agent h2,.msg.agent h3{margin:8px 0 4px;font-size:15px}
+.msg.agent strong{color:#fff}
+.msg.agent ul{margin:6px 0 6px 18px;padding:0}
+.msg.agent code{background:#0b1118;padding:1px 4px;border-radius:4px}
+.msg .meta{display:block;color:var(--muted);font-size:11px;margin-top:7px}
+.msg .files{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+.filelink{display:inline-flex;align-items:center;gap:7px;color:var(--accent);text-decoration:none;font-size:13px;border:1px solid #24424a;background:#102027;padding:6px 9px;border-radius:7px;width:fit-content}
+.filelink:hover{border-color:var(--accent)}
+.typing{color:var(--muted)}
+.composer{border-top:1px solid var(--line);padding:12px 18px 16px;background:var(--panel2)}
+.attachments{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.attach{display:flex;gap:8px;align-items:center;background:#152331;border:1px solid #294055;border-radius:8px;padding:5px 8px;font-size:12px;color:#cfe0f1}
+.attach button{background:none;border:0;color:var(--muted);padding:0 2px;font-size:15px}
+.composer-box{border:1px solid #2a3a4c;background:#0e151d;border-radius:12px;padding:9px}
+.composer-box textarea{width:100%;resize:none;background:transparent;border:0;outline:0;color:var(--text);min-height:46px;max-height:180px;padding:4px 5px}
+.composer-actions{display:flex;align-items:center;gap:8px;margin-top:6px}
+.btn{border:1px solid var(--line);background:#16202b;color:var(--text);border-radius:8px;padding:8px 12px;font-size:13px}
+.btn:hover{border-color:#3a5168}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#58b7ff);color:#07110f;border:0;font-weight:700}
+.btn.danger{color:#ffd0d0;border-color:#59303a;background:#2a151a}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hint{color:var(--muted);font-size:11px;margin-left:auto}
+.run-panel{border-left:1px solid var(--line);background:var(--panel2);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.panel-head{padding:14px 15px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel-head h2{font-size:13px;margin:0;font-weight:650;flex:1;min-width:120px}
+.panel-close{display:none}
+@media (max-width:1050px){.panel-close{display:inline-block}}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid var(--line);color:var(--muted);background:#111a24;white-space:nowrap}
+.pill.running,.pill.pending{color:var(--warn);border-color:#5a4524}
+.pill.completed{color:var(--ok);border-color:#24573f}
+.pill.failed,.pill.cancelled,.pill.interrupted{color:var(--bad);border-color:#5a2b31}
+.pill.completed_with_errors{color:var(--warn);border-color:#5a4524}
+.run-body{padding:12px 15px;display:flex;flex-direction:column;gap:12px}
+.now{border:1px solid var(--line);border-radius:var(--radius,12px);padding:10px 12px;background:var(--panel);display:flex;flex-direction:column;gap:5px}
+.now .h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.now .doing{font-size:13px;font-weight:600;line-height:1.35}
+.now .sub{font-size:12px;color:var(--muted);line-height:1.4}
+.now .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.now .dot.veille{background:var(--muted)}.now .dot.workflow,.now .dot.orchestrateur,.now .dot.mission,.now .dot.heartbeat{background:var(--green,#2ecc71)}
+.now .dot.stop,.now .dot.erreur{background:var(--red,#e74c3c)}
+.msg pre.json{white-space:pre-wrap;word-break:break-word;font-size:11px;margin:6px 0;padding:8px;border:1px dashed var(--line);border-radius:8px;max-height:220px;overflow:auto}
+#runMeta{color:var(--muted);font-size:12px;display:flex;flex-direction:column;gap:4px}
+.steps{display:flex;flex-direction:column;gap:7px}
+.step{border:1px solid var(--line);border-radius:9px;background:#0f1720;overflow:hidden}
+.step summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;font-size:12.5px}
+.step summary::-webkit-details-marker{display:none}
+.step .tool{font-family:ui-monospace,Consolas,monospace;color:#d7e6f5;flex:1;overflow:hidden;text-overflow:ellipsis}
+.step pre{margin:0;padding:9px 10px;border-top:1px solid var(--line);background:#0a1017;color:#b9cde0;white-space:pre-wrap;word-break:break-word;font-size:11.5px;max-height:220px;overflow:auto}
+.step .st{font-size:10.5px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.step.completed .st{color:var(--ok);border-color:#24573f}
+.step.running .st{color:var(--warn);border-color:#5a4524}
+.step.failed .st{color:var(--bad);border-color:#5a2b31}
+.step.blocked .st,.step.skipped .st,.step.cancelled .st{color:#a0aec0}
+.events{border-top:1px solid var(--line);padding-top:10px}
+.events h3{font-size:11px;color:var(--muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.6px}
+#eventList{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#8fa3b8;max-height:180px;overflow:auto;font-family:ui-monospace,Consolas,monospace}
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.section-head h2{font-size:17px;margin:0}
+.section-head .muted{color:var(--muted);font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);padding:12px}
+.card h3{margin:0 0 5px;font-size:14px}
+.card p{margin:0;color:var(--muted);font-size:12.5px}
+.card .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:10.5px;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:2px 7px}
+.tag.ok{color:var(--ok);border-color:#24573f}
+.tag.bad{color:var(--warn);border-color:#5a4524}
+.hist-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:11px 13px;margin-bottom:8px;cursor:pointer}
+.hist-row:hover{border-color:#35536d}
+.hist-row .t{flex:1;min-width:0}
+.hist-row .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.hist-row .t span{color:var(--muted);font-size:11px}
+.searchbar{display:flex;gap:8px;margin:12px 0}
+.searchbar input{flex:1;background:#0e151d;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;outline:none}
+.searchbar input:focus{border-color:var(--accent)}
+.integration{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:11px 13px;margin-bottom:8px;display:grid;grid-template-columns:minmax(180px,1fr) minmax(200px,1.2fr) auto auto;gap:10px;align-items:center}
+.integration .lbl b{display:block;font-size:13px}
+.integration .lbl span{color:var(--muted);font-size:11px;font-family:ui-monospace,Consolas,monospace}
+.integration input[type=password],.integration input[type=text]{width:100%;background:#0e151d;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:8px 9px;outline:none}
+.integration input:focus{border-color:var(--accent)}
+.integration label.clear{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;white-space:nowrap}
+.connector{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 13px;margin-bottom:10px}
+.connector h3{margin:0 0 4px;font-size:14px}
+.connector .meta{color:var(--muted);font-size:11.5px;margin-bottom:8px;overflow-wrap:anywhere}
+.connector .actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.connector .actions button{font-size:11px;padding:4px 8px}
+.connector .runrow{display:flex;gap:8px;flex-wrap:wrap}
+.connector .runrow input{flex:1;min-width:180px;background:#0e151d;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:8px 9px;outline:none}
+.connector .runrow input:focus{border-color:var(--accent)}
+.connector pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:11.5px;margin:8px 0 0;max-height:180px;overflow:auto}
+.note{color:var(--muted);font-size:12px;margin:8px 0}
+.empty{color:var(--muted);padding:26px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#13202c;border:1px solid #2d465c;color:#dbe9f6;padding:10px 15px;border-radius:10px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:min(520px,90vw)}
+.toast.err{border-color:#5a2b31;color:#ffd0d0}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.stat{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 10px;font-size:12px;color:var(--muted)}
+.stat b{color:var(--text);font-size:15px;display:block}
+@media (max-width:1050px){.chat-layout{grid-template-columns:minmax(0,1fr)}.run-panel{display:none}#view-chat.show-run .run-panel{display:flex;position:fixed;inset:0;z-index:20;border:0}#view-chat.show-run .chat-main{display:none}}
+@media (max-width:760px){
+  html,body{height:100%;overflow:hidden}
+  #app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100vh;min-height:0}
+  .rail{position:static;height:auto;flex-direction:column;align-items:stretch;gap:8px;padding:8px 10px 6px;overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{font-size:13px}
+  .logo{width:28px;height:28px;border-radius:8px}
+  .brand small{font-size:10px}
+  .rail .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;width:100%}
+  .nav button{flex-direction:column;justify-content:center;gap:1px;padding:5px 2px;font-size:10.5px;line-height:1.2;white-space:normal;text-align:center;min-width:0}
+  .nav .ico{width:auto;font-size:14px}
+  .rail-foot{display:none}
+  main{height:auto;min-height:0;overflow:hidden}
+  .topbar{padding:8px 12px;gap:8px;flex-wrap:nowrap}
+  .topbar h1{font-size:14px;white-space:nowrap}
+  .topbar .sub{display:none}
+  .agent-context{max-width:34px;margin-left:auto}
+  .agent-context summary{padding:5px 7px}
+  .agent-context-label{display:none}
+  .agent-context-panel{right:-42px}
+  .top-video-btn{padding:5px 7px;font-size:11px}
+  select.lang{padding:4px 6px;font-size:12px}
+  .iconbtn{padding:4px 7px}
+  .view{padding:12px}
+  #view-chat.active{min-height:0}
+  .chat-layout{min-height:0;height:100%}
+  .chat-main{min-height:0}
+  .messages{padding:12px;min-height:0}
+  .msg{max-width:96%}
+  .composer{padding:8px 10px 10px}
+  .composer-box textarea{min-height:38px;max-height:110px}
+  .hint{display:none}
+  .composer-actions .btn.primary{padding:7px 12px}
+  .integration{grid-template-columns:1fr}
+  .run-panel{overflow:auto}
+  .panel-head{padding:10px 12px}
+  .video-advanced-grid{grid-template-columns:1fr}
+  .video-actions .btn{margin-left:0;width:100%}
+}
+[dir=rtl] .rail{border-right:0;border-left:1px solid var(--line)}
+[dir=rtl] .run-panel{border-left:0;border-right:1px solid var(--line)}
+[dir=rtl] .msg.user{align-self:flex-start}
+[dir=rtl] .msg.agent{align-self:flex-end}
+.mission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:18px}
+.mission-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.mission-panel h3{margin:0 0 10px;font-size:15px}
+.mission-panel textarea,.mission-panel input,.mission-panel select{width:100%;box-sizing:border-box;margin-bottom:10px;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 10px}
+.mission-panel textarea:focus,.mission-panel input:focus,.mission-panel select:focus{outline:2px solid rgba(79,209,197,.35);outline-offset:1px;border-color:var(--accent)}
+.video-form{display:flex;flex-direction:column;gap:8px}
+.video-field{display:flex;flex-direction:column;gap:5px}
+.video-field label{font-size:12px;color:var(--muted);font-weight:650}
+.video-field textarea,.video-field input,.video-field select{margin:0}
+.video-details{min-height:78px;resize:vertical}
+.video-advanced{border:1px solid var(--line);border-radius:10px;background:rgba(10,14,19,.28);padding:0 10px;margin-top:2px}
+.video-advanced summary{cursor:pointer;list-style:none;padding:9px 0;color:var(--text);font-size:12.5px;font-weight:650}
+.video-advanced summary::-webkit-details-marker{display:none}
+.video-advanced summary:before{content:'▸';display:inline-block;color:var(--accent);margin-right:7px;transition:transform .15s ease}
+.video-advanced[open] summary:before{transform:rotate(90deg)}
+.video-advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.video-template-note{font-size:11px;color:var(--muted);margin:-3px 0 6px;min-height:16px}
+.video-hint{font-size:11px;color:var(--muted);margin:0 0 3px}
+.video-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.video-actions .btn{margin-left:auto}
+.video-output{overflow-wrap:anywhere}
+.video-output a{color:var(--accent)}
+.mission-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mission-row input{max-width:110px;margin:0}
+.mission-row input[data-i18n-placeholder]{max-width:none;flex:1;min-width:150px}
+.mission-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.mission-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mission-card h4{margin:0;font-size:14px;font-weight:650}
+.mission-meta{color:var(--muted);font-size:12px;margin:6px 0}
+.mission-bar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0}
+.mission-bar span{display:block;height:100%;background:var(--accent)}
+.mission-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.mission-actions .btn{padding:5px 9px;font-size:12px}
+.mission-blocked{border-color:#a33}
+.mission-done{border-color:#2a7}
+.mission-output{white-space:pre-wrap;font-size:12px;color:var(--muted);margin-top:8px;max-height:180px;overflow:auto}
+.pilot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.pilot-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-width:0}
+.pilot-card h3{margin:0 0 10px;font-size:13px;letter-spacing:.3px;text-transform:uppercase;color:var(--muted)}
+.svc-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(34,48,65,.5);font-size:12.5px}
+.svc-row:last-child{border-bottom:0}
+.svc-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svc-row .pid{color:var(--muted);font-size:11px}
+.pilot-card pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:11.5px;color:var(--muted);max-height:220px;overflow:auto}
+.pilot-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.rag-hit{border-top:1px solid var(--line);padding:8px 0;font-size:12px}
+.rag-hit b{display:block;color:var(--accent2);font-size:11px;word-break:break-all}
+</style>
+<link rel="stylesheet" href="/theme/pilot-workspace.css">
+</head>
+<body>
+<div id="app">
+  <aside class="rail" id="rail">
+    <div class="brand"><div class="logo" aria-hidden="true">✳</div><div>LLM Pilot<small data-i18n="brandSub">Chef d’orchestre</small></div></div>
+    <button class="new-chat" id="newChat" type="button"><span aria-hidden="true">＋</span><span data-i18n="newChat">Nouvelle discussion</span></button>
+    <nav class="nav" aria-label="Navigation">
+      <button class="active" data-view="chat"><span class="ico" aria-hidden="true">◇</span><span data-i18n="navChat">Discussion</span></button>
+      <button data-view="history"><span class="ico" aria-hidden="true">◷</span><span data-i18n="navHistory">Historique</span></button>
+      <button data-view="caps"><span class="ico" aria-hidden="true">⌘</span><span data-i18n="navCaps">Capacités</span></button>
+      <button data-view="missions"><span class="ico" aria-hidden="true">◎</span><span data-i18n="navMissions">Missions</span></button>
+      <button data-view="world"><span class="ico" aria-hidden="true">▦</span><span>Miniverse</span></button>
+    </nav>
+    <div class="rail-recent">
+      <h2 data-i18n="recent">Discussions récentes</h2>
+      <div id="recentChats"></div>
+    </div>
+    <nav class="nav settings-nav" aria-label="Configuration">
+      <button data-view="integrations"><span class="ico" aria-hidden="true">⊞</span><span data-i18n="navIntegrations">Intégrations</span></button>
+      <button data-view="pilot"><span class="ico" aria-hidden="true">◉</span><span>Pilotage</span></button>
+      <button data-view="acos"><span class="ico" aria-hidden="true">✦</span><span>ACOS</span></button>
+    </nav>
+    <details class="rail-health">
+      <summary><span class="dot" id="connectionDot"></span><span id="connectionText" data-i18n="connecting">Connexion à la passerelle</span></summary>
+      <div class="rail-foot" id="railFoot"></div>
+    </details>
+  </aside>
+  <main>
+    <header class="topbar">
+      <button class="iconbtn menu-toggle" id="menuToggle" aria-controls="rail" aria-expanded="false" aria-label="Menu">☰</button>
+      <h1 id="viewTitle" data-i18n="navChat">Discussion</h1>
+      <span class="sub" id="topSub"></span>
+      <details class="agent-context" id="agentContext">
+        <summary aria-label="Contexte de l'agent"><span class="dot" id="agentContextDot"></span><span class="agent-context-label" id="agentContextSummary">Contexte…</span></summary>
+        <div class="agent-context-panel" id="agentContextPanel">
+          <p id="agentContextDoing">Chargement du contexte réel de l’agent…</p>
+          <div class="agent-context-grid">
+            <div class="agent-context-cell"><span>État</span><b id="agentContextState">—</b></div>
+            <div class="agent-context-cell"><span>Capacités</span><b id="agentContextCaps">—</b></div>
+            <div class="agent-context-cell"><span>RAG</span><b id="agentContextRag">—</b></div>
+            <div class="agent-context-cell"><span>Studio</span><b id="agentContextStudio">—</b></div>
+            <div class="agent-context-cell"><span>Travail actif</span><b id="agentContextWork">—</b></div>
+            <div class="agent-context-cell"><span>Missions</span><b id="agentContextMissions">—</b></div>
+            <div class="agent-context-cell"><span>Profil</span><b id="agentContextProfile">—</b></div>
+            <div class="agent-context-cell"><span>LLM</span><b id="agentContextLLM">—</b></div>
+          </div>
+        </div>
+      </details>
+      <button class="btn primary top-video-btn" id="videoCreatorBtn" data-i18n="openVideoCreator">Créer une vidéo</button>
+      <select class="lang" id="langSelect" aria-label="Language">
+        <option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option>
+      </select>
+      <button class="iconbtn" id="refreshBtn" title="Actualiser" aria-label="Actualiser">↻</button>
+      <button class="iconbtn" id="runPanelBtn" aria-controls="runPanel" aria-expanded="true" data-i18n="runTitle">Exécution</button>
+    </header>
+    <div id="banner" class="banner hidden" role="alert"><span id="bannerText"></span><button id="bannerClose" aria-label="Fermer">×</button></div>
+    <div class="rail-backdrop hidden" id="railBackdrop"></div>
+
+    <section class="view active" id="view-chat">
+      <div class="chat-layout">
+        <div class="chat-main">
+          <div class="messages" id="messages" aria-live="polite" aria-relevant="additions text">
+            <div class="home" id="chatHome">
+              <div class="home-symbol" aria-hidden="true">✳</div>
+              <h2 data-i18n="homeTitle">Que voulez-vous accomplir&nbsp;?</h2>
+              <p data-i18n="homeText">Décrivez le résultat voulu. L’agent prépare les étapes et choisit les outils.</p>
+              <div class="starter-grid" id="starterGrid">
+                <button type="button" data-starter="video"><span class="starter-icon" aria-hidden="true">▷</span><span><strong data-i18n="starterVideo">Produire une vidéo</strong><small data-i18n="starterVideoHint">Scènes, voix et montage</small></span><span aria-hidden="true">↗</span></button>
+                <button type="button" data-starter="research"><span class="starter-icon" aria-hidden="true">⌕</span><span><strong data-i18n="starterResearch">Faire une recherche</strong><small data-i18n="starterResearchHint">Synthèse et sources</small></span><span aria-hidden="true">↗</span></button>
+                <button type="button" data-starter="document"><span class="starter-icon" aria-hidden="true">▤</span><span><strong data-i18n="starterDocument">Traiter un document</strong><small data-i18n="starterDocumentHint">Extraction et rapport</small></span><span aria-hidden="true">↗</span></button>
+                <button type="button" data-starter="code"><span class="starter-icon" aria-hidden="true">⌘</span><span><strong data-i18n="starterCode">Travailler sur du code</strong><small data-i18n="starterCodeHint">Diagnostic et corrections</small></span><span aria-hidden="true">↗</span></button>
+              </div>
+            </div>
+            <div class="message-thread" id="messageThread"></div>
+          </div>
+          <section class="live-console hidden" id="liveConsole" aria-labelledby="liveTitle">
+            <div class="live-main">
+              <div class="live-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="live-copy" role="status">
+                <div class="live-caption"><span id="liveState"></span></div>
+                <strong id="liveTitle"></strong>
+                <div id="liveMessage" class="live-message"></div>
+              </div>
+              <div class="live-metrics">
+                <span id="liveTransport" class="live-transport hidden"></span>
+                <span id="livePercent" class="live-percent hidden"></span>
+                <span id="liveElapsed" class="live-elapsed" aria-hidden="true"></span>
+              </div>
+            </div>
+            <progress id="liveTrack" class="live-track hidden" max="1" aria-label="Progression"></progress>
+            <div class="live-bottom">
+              <div class="live-steps" id="liveSteps"></div>
+              <div class="live-controls">
+                <button class="btn ghost" id="livePlan" type="button" data-i18n="panePlan">Plan</button>
+                <button class="btn ghost" id="liveActivity" type="button" data-i18n="paneActivity">Activité</button>
+                <button class="btn ghost live-world" type="button" data-open-world title="Miniverse" aria-label="Miniverse">▦</button>
+              </div>
+            </div>
+          </section>
+          <div class="composer">
+            <div class="attachments" id="attachments"></div>
+            <div id="clarificationContext" class="clarification-context hidden" role="status">
+              <span id="clarificationText"></span>
+              <button id="newRequestBtn" class="btn ghost" type="button" data-i18n="newRequest">Nouvelle demande</button>
+            </div>
+            <div class="composer-box" id="dropZone">
+              <textarea id="prompt" rows="2" aria-label="Message" data-i18n-placeholder="placeholder"></textarea>
+              <div class="composer-actions">
+                <label class="btn attach-picker" title="Joindre des fichiers"><span aria-hidden="true">＋</span><span class="attach-label" data-i18n="attachLabel">Joindre</span><input type="file" id="fileInput" multiple aria-label="Joindre des fichiers"></label>
+                <select class="mode-select" id="sendMode" aria-label="Mode d’exécution">
+                  <option value="auto" data-i18n="modeAuto">Exécution directe</option>
+                  <option value="plan" data-i18n="modePlan">Vérifier le plan</option>
+                </select>
+                <span class="hint" data-i18n="hint">Entrée pour envoyer · Maj+Entrée pour une ligne</span>
+                <button class="btn primary send" id="sendBtn" type="button"><span data-i18n="send">Envoyer</span><span aria-hidden="true">↑</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside class="run-panel" id="runPanel">
+          <div class="panel-head">
+            <h2 data-i18n="runTitle">Exécution</h2>
+            <span class="pill" id="runStatus">—</span>
+            <button class="btn ghost panel-close" id="panelClose" title="Fermer" aria-label="Fermer">×</button>
+          </div>
+          <div class="panel-nav" id="panelNav" aria-label="Détails de l’exécution">
+            <button data-pane="plan" aria-pressed="true" data-i18n="panePlan">Plan</button>
+            <button data-pane="activity" aria-pressed="false" data-i18n="paneActivity">Activité</button>
+            <button data-pane="files" aria-pressed="false"><span data-i18n="paneFiles">Fichiers</span><span id="artifactCount"></span></button>
+          </div>
+          <div class="run-body">
+            <section id="pane-plan" class="run-pane">
+              <div id="runMeta" data-i18n="noRun">Aucune exécution. Envoyez une demande.</div>
+              <div class="run-controls">
+                <button class="btn primary hidden" id="launchBtn" data-i18n="launch">Lancer ce plan</button>
+                <button class="btn danger hidden" id="cancelBtn" data-i18n="cancel">Annuler</button>
+                <button class="btn hidden" id="resumeBtn" data-i18n="resume">Reprendre</button>
+              </div>
+              <div class="run-progress hidden" id="runProgress">
+                <span id="progressText"></span>
+                <progress id="progressBar" max="1" value="0" aria-label="Progression des étapes"></progress>
+              </div>
+              <section class="studio-status hidden" id="studioStatus">
+                <h3 id="studioHeading" data-i18n="studioStages">Étapes du studio</h3>
+                <ol id="studioStages"></ol>
+              </section>
+              <div class="steps" id="steps"></div>
+            </section>
+            <section id="pane-activity" class="run-pane hidden">
+              <label class="activity-filter"><span data-i18n="eventFilterLabel">Afficher</span>
+                <select id="eventFilter">
+                  <option value="all" data-i18n="eventAll">Toute l’activité</option>
+                  <option value="steps" data-i18n="eventSteps">Étapes et outils</option>
+                  <option value="errors" data-i18n="eventErrors">Erreurs et relances</option>
+                </select>
+              </label>
+              <div class="events"><div id="eventList"></div></div>
+            </section>
+            <section id="pane-files" class="run-pane hidden">
+              <div id="artifactList"></div>
+            </section>
+          </div>
+          <div class="panel-foot">
+            <button class="world-shortcut" type="button" data-open-world><span class="ico" aria-hidden="true">▦</span><span data-i18n="watchWorld">Suivre dans Miniverse</span><span aria-hidden="true">↗</span></button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view world-view" id="view-world">
+      <div class="section-head"><h2>Miniverse</h2><a class="btn" href="/miniverse" target="_blank" rel="noopener" data-i18n="openWorld">Ouvrir dans un onglet</a></div>
+      <iframe id="worldFrame" title="Miniverse"></iframe>
+    </section>
+
+    <section class="view" id="view-history">
+      <div class="section-head"><h2 data-i18n="historyTitle">Historique des workflows</h2><span class="muted" id="histCount"></span></div>
+      <div class="searchbar"><input type="search" id="histSearch" data-i18n-placeholder="histSearch" aria-label="Rechercher un workflow"></div>
+      <div id="historyList"></div>
+    </section>
+
+    <section class="view" id="view-caps">
+      <div class="section-head"><h2 data-i18n="capsTitle">Registre des capacités</h2><span class="muted" id="capsCount"></span></div>
+      <div class="stats" id="capsStats"></div>
+      <div class="searchbar"><input id="capSearch" data-i18n-placeholder="capSearch"><button class="btn" id="capBtn" data-i18n="search">Chercher</button></div>
+      <div class="cards" id="capsList"></div>
+    </section>
+
+    <section class="view" id="view-missions">
+      <div class="section-head"><h2 data-i18n="missionsTitle">Missions autonomes</h2><span class="muted" id="missionCount"></span></div>
+      <div class="mission-grid">
+        <div class="mission-panel">
+          <h3 data-i18n="newMission">Nouvelle mission</h3>
+          <textarea id="missionObjective" rows="4" data-i18n-placeholder="missionObjective"></textarea>
+          <input id="missionAcceptance" data-i18n-placeholder="missionAcceptance">
+          <div class="mission-row">
+            <input id="missionHours" type="number" min="1" max="168" value="24" title="Heures">
+            <button class="btn primary" id="missionStart" data-i18n="startMission">Lancer</button>
+            <button class="btn ghost" id="missionRefresh" data-i18n="refresh">Actualiser</button>
+          </div>
+          <div class="note" id="missionNote"></div>
+        </div>
+        <div class="mission-panel">
+          <h3 data-i18n="videoTitle">Production vidéo</h3>
+          <div class="video-form">
+            <div class="video-field">
+              <label for="videoSubject" data-i18n="videoSubject">Sujet principal</label>
+              <input id="videoSubject" type="text" autocomplete="off" data-i18n-placeholder="videoSubjectPlaceholder" placeholder="Ex. How AI agents are changing software work">
+            </div>
+            <div class="video-field">
+              <label for="videoBrief" data-i18n="videoDetails">Brief détaillé (facultatif)</label>
+              <textarea id="videoBrief" class="video-details" rows="4" data-i18n-placeholder="videoBrief"></textarea>
+            </div>
+            <p class="video-hint" data-i18n="videoQualityHint">Le moteur choisit automatiquement le template, le rythme, les effets et le sound design.</p>
+            <details class="video-advanced">
+              <summary data-i18n="videoAdvanced">Options avancées</summary>
+              <div class="video-advanced-grid">
+                <div class="video-field">
+                  <label for="videoTemplate" data-i18n="videoTemplate">Template</label>
+                  <select id="videoTemplate" aria-describedby="videoTemplateNote">
+                    <option value="" data-i18n="videoAutoTemplate">Auto — l’agent décide</option>
+                  </select>
+                  <div class="video-template-note" id="videoTemplateNote"></div>
+                </div>
+                <div class="video-field">
+                  <label for="videoFormat" data-i18n="videoFormatLabel">Format</label>
+                  <select id="videoFormat">
+                    <option value="vertical">9:16 — Reels / TikTok / Shorts</option>
+                    <option value="horizontal" selected>16:9 — YouTube / documentaire</option>
+                  </select>
+                </div>
+                <div class="video-field">
+                  <label for="videoLanguage" data-i18n="videoLanguage">Langue</label>
+                  <select id="videoLanguage">
+                    <option value="fr">Français</option>
+                    <option value="en" selected>English</option>
+                    <option value="ar">العربية</option>
+                  </select>
+                </div>
+                <div class="video-field">
+                  <label for="videoDuration" data-i18n="videoDuration">Durée cible (secondes)</label>
+                  <input id="videoDuration" type="number" min="15" max="600" step="5" value="60" inputmode="numeric">
+                </div>
+                <div class="video-field">
+                  <label for="videoMedia" data-i18n="videoMedia">Média des scènes</label>
+                  <select id="videoMedia">
+                    <option value="auto">Auto — vidéo prioritaire</option>
+                    <option value="video">Vidéos uniquement</option>
+                    <option value="photo">Images uniquement</option>
+                  </select>
+                </div>
+              </div>
+            </details>
+            <div class="video-actions">
+              <div class="note video-output" id="videoNote" role="status" aria-live="polite"></div>
+              <button class="btn primary" id="videoStart" data-i18n="produceVideo">Produire la vidéo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="missionList"></div>
+      <div class="section-head" style="margin-top:24px"><h2 data-i18n="skillsTitle">Compétences apprises</h2><span class="muted" id="skillCount"></span></div>
+      <div class="cards" id="skillList"></div>
+    </section>
+
+    <section class="view" id="view-integrations">
+      <div class="section-head"><h2 data-i18n="integrationsTitle">Clés et intégrations</h2><span class="muted" data-i18n="integrationsSub">Les valeurs ne sont jamais renvoyées par l'API.</span></div>
+      <div id="integrationsList"></div>
+      <div class="note" id="integrationsNote"></div>
+      <button class="btn primary" id="saveIntegrations" data-i18n="save">Enregistrer</button>
+      <div class="section-head" style="margin-top:24px"><h2 data-i18n="connectorsTitle">Connecteurs</h2><span class="muted" data-i18n="connectorsSub">Exécution encadrée : liste blanche, dry-run et audit.</span></div>
+      <div id="connectorsList"></div>
+    </section>
+
+    <section class="view" id="view-pilot">
+      <div class="section-head"><h2>Pilotage</h2><span class="muted" id="pilotUpdated"></span></div>
+      <div class="pilot-actions">
+        <button class="btn primary" id="pilotRefresh">Actualiser</button>
+        <button class="btn" id="pilotStop">Arrêt d'urgence</button>
+        <button class="btn" id="pilotResume">Reprendre</button>
+        <span class="muted" id="pilotState"></span>
+      </div>
+      <div class="pilot-grid">
+        <div class="pilot-card"><h3>Maintenant — services</h3><div id="pilotServices"></div><div class="note" id="pilotVault"></div></div>
+        <div class="pilot-card"><h3>Santé & RAG</h3><div id="pilotRag"></div>
+          <div class="svc-row"><span class="nm">Chat2API (secours cloud)</span><b id="c2aState">non testé</b></div>
+          <div class="pilot-actions" style="margin:8px 0 0"><button class="btn" id="c2aTest">Tester Chat2API</button></div>
+        </div>
+        <div class="pilot-card"><h3>LLM / routage</h3><pre id="pilotLlm"></pre></div>
+        <div class="pilot-card"><h3>Connexions</h3><pre id="pilotConn"></pre></div>
+        <div class="pilot-card"><h3>Journal d'outils</h3><pre id="pilotJournal"></pre></div>
+        <div class="pilot-card"><h3>Recherche RAG</h3><div class="searchbar"><input id="ragQ" placeholder="Ex. politique de suppression"><button class="btn" id="ragSearch">Chercher</button></div><div id="ragResults"></div></div>
+      </div>
+    </section>
+    <section class="view" id="view-acos">
+      <div class="section-head"><h2>ACOS</h2></div>
+      <div class="pilot-grid">
+        <article class="pilot-card"><h3>ACOS</h3><div id="acosStatus"></div></article>
+        <article class="pilot-card"><h3>Modules</h3><div id="acosModules"></div></article>
+        <article class="pilot-card"><h3>Autorisations</h3><div id="acosPermissions"></div></article>
+        <article class="pilot-card"><h3>Mémoire</h3><div id="acosMemory"></div></article>
+        <article class="pilot-card"><h3>Compétences</h3><div id="acosSkills"></div></article>
+        <article class="pilot-card"><h3>Qualité</h3><div id="acosQuality"></div></article>
+        <article class="pilot-card"><h3>Récupération</h3><div id="acosRecovery"></div></article>
+        <article class="pilot-card"><h3>Initiatives</h3><div id="acosInitiatives"></div></article>
+        <article class="pilot-card"><h3>Équipe</h3><div id="acosTeam"></div></article>
+        <article class="pilot-card"><h3>Monde</h3><div id="acosWorld"></div></article>
+      </div>
+    </section>
+  </main>
+</div>
+<dialog id="artifactDialog" class="artifact-dialog">
+  <header><h2 id="artifactName"></h2><button class="iconbtn" id="closeArtifact" aria-label="Fermer">×</button></header>
+  <div id="artifactPreview"></div>
+</dialog>
+<div id="toast" class="toast hidden" role="status"></div>
+<script>
+(function(){
+"use strict";
+var TOKEN = (document.querySelector('meta[name="gateway-token"]') || {}).content || "";
+var I18N = {
+  fr:{brandSub:"Chef d'orchestre",navChat:"Discussion",navHistory:"Historique",navCaps:"Capacités",navIntegrations:"Intégrations",send:"Envoyer",hint:"Entrée pour envoyer · Maj+Entrée pour une ligne",placeholder:"Décrivez la tâche : recherche, PDF, vidéo, code, image, réseaux sociaux...",runTitle:"Exécution",noRun:"Aucune exécution. Envoyez une demande.",events:"Événements",cancel:"Annuler",resume:"Reprendre",historyTitle:"Historique des workflows",capsTitle:"Registre des capacités",capSearch:"Rechercher une capacité (ex. pdf, vidéo, news)...",search:"Chercher",integrationsTitle:"Clés et intégrations",integrationsSub:"Les valeurs ne sont jamais renvoyées par l'API.",save:"Enregistrer",started:"Workflow lancé. Suivez la progression à droite.",typing:"Traitement en cours…",emptyHistory:"Aucun workflow pour l'instant.",emptyCaps:"Aucune capacité trouvée.",emptyEvents:"Aucun événement.",configured:"configurée",missing:"non configurée",remove:"effacer",saved:"Intégrations enregistrées.",uploading:"Téléversement…",uploadFailed:"Téléversement impossible",requestFailed:"Requête impossible",welcome:"Bonjour. Je suis le chef d'orchestre : je choisis les capacités, j'exécute un workflow réel et je vous rends les fichiers produits. Que souhaitez-vous faire ?",noAnswer:"Aucun résultat exploitable.",download:"Télécharger",cancelDone:"Annulation demandée.",resumeDone:"Reprise lancée.",service:"Services",status:"Statut",request:"Demande",steps:"Étapes",artifacts:"Fichiers",startedAt:"Début",updatedAt:"Mise à jour",refresh:"Actualiser",suggest1:"Cherche les dernières nouvelles sur l'IA et fais un PDF",suggest2:"Fais une vidéo sur la discipline",suggest3:"Écris une fonction Python de tri",suggest4:"Affiche l'état du système",error:"Erreur",needInput:"Précision nécessaire",use:"Utiliser",ready:"prêt",notReady:"indisponible",langName:"Français",navMissions:"Missions",missionsTitle:"Missions autonomes",newMission:"Nouvelle mission",missionObjective:"Objectif complet : recherche, document, vidéo, application...",missionAcceptance:"Critères d acceptation, séparés par des points-virgules",startMission:"Lancer",videoTitle:"Production vidéo",videoBrief:"Sujet de la vidéo : script, style, durée...",videoStyle:"Style Lemo (facultatif)",produceVideo:"Produire",skillsTitle:"Compétences apprises",missionEmpty:"Aucune mission autonome pour l instant.",missionWorking:"En cours",missionPaused:"En pause",missionDone:"Terminée",missionBlocked:"Bloquée",missionNeedsInput:"Précision requise",missionDetails:"Détails",connectorsTitle:"Connecteurs",connectorsSub:"Exécution encadrée : liste blanche, dry-run et audit.",connectorAction:"Action autorisée",connectorRun:"Tester",connectorNo:"Aucun connecteur déclaré.",connectorAllowed:"Actions autorisées",configure:"Configurer",connectorResult:"Résultat du connecteur",nowTitle:"Maintenant",nowGoal:"But immédiat",nowMode:"Mode LLM",nowDegraded:"MODE DÉGRADÉ",engineReady:"moteur prêt",engineDown:"moteur non prêt",queue:"file",badResponse:"Réponse inattendue du serveur",feedTitle:"Activité de fond"},
+  en:{brandSub:"Orchestrator",navChat:"Chat",navHistory:"History",navCaps:"Capabilities",navIntegrations:"Integrations",send:"Send",hint:"Enter to send · Shift+Enter for a newline",placeholder:"Describe the task: research, PDF, video, code, image, social...",runTitle:"Execution",noRun:"No execution yet. Send a request.",events:"Events",cancel:"Cancel",resume:"Resume",historyTitle:"Workflow history",capsTitle:"Capability registry",capSearch:"Search a capability (e.g. pdf, video, news)...",search:"Search",integrationsTitle:"Keys and integrations",integrationsSub:"Values are never returned by the API.",save:"Save",started:"Workflow started. Track progress on the right.",typing:"Working…",emptyHistory:"No workflow yet.",emptyCaps:"No capability found.",emptyEvents:"No event.",configured:"configured",missing:"not configured",remove:"clear",saved:"Integrations saved.",uploading:"Uploading…",uploadFailed:"Upload failed",requestFailed:"Request failed",welcome:"Hello. I am the orchestrator: I pick capabilities, run a real workflow and return the produced files. What do you need?",noAnswer:"No usable result.",download:"Download",cancelDone:"Cancellation requested.",resumeDone:"Resume started.",service:"Services",status:"Status",request:"Request",steps:"Steps",artifacts:"Files",startedAt:"Started",updatedAt:"Updated",refresh:"Refresh",suggest1:"Search the latest AI news and make a PDF",suggest2:"Make a video about discipline",suggest3:"Write a Python sort function",suggest4:"Show system status",error:"Error",needInput:"More input needed",use:"Use",ready:"ready",notReady:"unavailable",langName:"English",navMissions:"Missions",missionsTitle:"Autonomous missions",newMission:"New mission",missionObjective:"Full objective: research, document, video, application...",missionAcceptance:"Acceptance criteria, separated by semicolons",startMission:"Start",videoTitle:"Video production",videoBrief:"Video topic: script, style, length...",videoStyle:"Lemo style (optional)",produceVideo:"Produce",skillsTitle:"Learned skills",missionEmpty:"No autonomous mission yet.",missionWorking:"Running",missionPaused:"Paused",missionDone:"Completed",missionBlocked:"Blocked",missionNeedsInput:"Input needed",missionDetails:"Details",connectorsTitle:"Connectors",connectorsSub:"Guarded execution: allowlist, dry-run and audit.",connectorAction:"Allowed action",connectorRun:"Test",connectorNo:"No connector declared.",connectorAllowed:"Allowed actions",configure:"Configure",connectorResult:"Connector result",nowTitle:"Now",nowGoal:"Immediate goal",nowMode:"LLM mode",nowDegraded:"DEGRADED MODE",engineReady:"engine ready",engineDown:"engine down",queue:"queue",badResponse:"Unexpected server response",feedTitle:"Background activity"},
+  ar:{brandSub:"المنسّق",navChat:"المحادثة",navHistory:"السجل",navCaps:"القدرات",navIntegrations:"التكاملات",send:"إرسال",hint:"Enter للإرسال · Shift+Enter لسطر جديد",placeholder:"صف المهمة: بحث، PDF، فيديو، برمجة، صورة، شبكات اجتماعية...",runTitle:"التنفيذ",noRun:"لا يوجد تنفيذ. أرسل طلباً.",events:"الأحداث",cancel:"إلغاء",resume:"استئناف",historyTitle:"سجل المهام",capsTitle:"سجل القدرات",capSearch:"ابحث عن قدرة (مثل pdf، فيديو، أخبار)...",search:"بحث",integrationsTitle:"المفاتيح والتكاملات",integrationsSub:"لا تعيد الواجهة عرض القيم أبداً.",save:"حفظ",started:"بدأ التنفيذ. تابع التقدم على اليمين.",typing:"جارٍ التنفيذ…",emptyHistory:"لا توجد مهام بعد.",emptyCaps:"لا توجد قدرة مطابقة.",emptyEvents:"لا توجد أحداث.",configured:"مُهيّأة",missing:"غير مُهيّأة",remove:"مسح",saved:"تم حفظ التكاملات.",uploading:"جارٍ التحميل…",uploadFailed:"فشل التحميل",requestFailed:"فشل الطلب",welcome:"مرحباً. أنا المنسّق: أختار القدرات، أنفّذ سير عمل حقيقياً وأعيد الملفات الناتجة. ما المهمة؟",noAnswer:"لا نتيجة قابلة للاستخدام.",download:"تنزيل",cancelDone:"تم طلب الإلغاء.",resumeDone:"بدأ الاستئناف.",service:"الخدمات",status:"الحالة",request:"الطلب",steps:"الخطوات",artifacts:"الملفات",startedAt:"البداية",updatedAt:"التحديث",refresh:"تحديث",suggest1:"ابحث عن آخر أخبار الذكاء الاصطناعي وأنشئ PDF",suggest2:"أنشئ فيديو عن الانضباط",suggest3:"اكتب دالة بايثون للترتيب",suggest4:"اعرض حالة النظام",error:"خطأ",needInput:"مطلوب توضيح",use:"استخدام",ready:"جاهز",notReady:"غير متاح",langName:"العربية",navMissions:"المهام",missionsTitle:"المهام المستقلة",newMission:"مهمة جديدة",missionObjective:"الهدف الكامل: بحث، مستند، فيديو، تطبيق...",missionAcceptance:"معايير القبول مفصولة بفاصلة منقوطة",startMission:"بدء",videoTitle:"إنتاج فيديو",videoBrief:"موضوع الفيديو: نص، أسلوب، مدة...",videoStyle:"أسلوب Lemo (اختياري)",produceVideo:"إنتاج",skillsTitle:"المهارات المكتسبة",missionEmpty:"لا توجد مهمة مستقلة بعد.",missionWorking:"قيد التنفيذ",missionPaused:"متوقفة",missionDone:"مكتملة",missionBlocked:"محجوبة",missionNeedsInput:"مطلوب توضيح",missionDetails:"التفاصيل",connectorsTitle:"الموصلات",connectorsSub:"تنفيذ مقيّد: قائمة مسموحة، تجربة دون تنفيذ وتدقيق.",connectorAction:"إجراء مسموح",connectorRun:"اختبار",connectorNo:"لا توجد موصلات معلنة.",connectorAllowed:"الإجراءات المسموحة",configure:"إعداد",connectorResult:"نتيجة الموصل",nowTitle:"الآن",nowGoal:"الهدف الفوري",nowMode:"نمط LLM",nowDegraded:"نمط متدهور",engineReady:"المحرك جاهز",engineDown:"المحرك غير جاهز",queue:"الطابور",badResponse:"رد غير متوقع من الخادم",feedTitle:"نشاط الخلفية"}
+};
+var state = {
+  lang:readPreference("pilot.lang") || "fr",
+  chats:[],chat:null,messages:[],files:[],history:[],caps:[],currentId:"",
+  watch:null,watchVersion:0,pollTimer:null,lastEvent:0,run:null,live:[],events:[],transport:"",clock:null,pane:"plan",view:"chat"
+  ,agentContext:null,contextTimer:null
+};
+var VIDEO_TEMPLATES=[];
+var VIDEO_TEMPLATES_LOADED=false;
+var WORKSPACE_KEY = "pilot.workspace.v1";
+var TERMINAL = new Set(["completed","completed_with_errors","failed","cancelled","blocked","interrupted","skipped"]);
+var STATUS = {
+  fr:{draft:"Plan à vérifier",pending:"En attente",running:"En cours",completed:"Terminé",completed_with_errors:"Terminé avec erreurs",failed:"Échec",cancelled:"Annulé",blocked:"Bloqué",interrupted:"Interrompu",skipped:"Ignoré"},
+  en:{draft:"Ready for review",pending:"Queued",running:"Running",completed:"Complete",completed_with_errors:"Complete with errors",failed:"Failed",cancelled:"Cancelled",blocked:"Blocked",interrupted:"Interrupted",skipped:"Skipped"},
+  ar:{draft:"خطة للمراجعة",pending:"في الانتظار",running:"قيد التنفيذ",completed:"مكتمل",completed_with_errors:"مكتمل مع أخطاء",failed:"فشل",cancelled:"ملغى",blocked:"محجوب",interrupted:"متوقف",skipped:"تم التخطي"}
+};
+Object.assign(I18N.fr,{
+  newChat:"Nouvelle discussion",recent:"Discussions récentes",connecting:"Connexion à la passerelle",connected:"Passerelle connectée",disconnected:"Passerelle indisponible",
+  homeTitle:"Que voulez‑vous accomplir ?",homeText:"Décrivez le résultat voulu. L’agent prépare les étapes et choisit les outils.",
+  starterVideo:"Créer une vidéo",starterVideoHint:"Sujet, brief, template et format",starterResearch:"Faire une recherche",starterResearchHint:"Synthèse et sources",
+  starterDocument:"Traiter un document",starterDocumentHint:"Extraction et rapport",starterCode:"Travailler sur du code",starterCodeHint:"Diagnostic et corrections",
+  attachLabel:"Joindre",modeAuto:"Exécution directe",modePlan:"Vérifier le plan",panePlan:"Plan",paneActivity:"Activité",paneFiles:"Fichiers",
+  launch:"Lancer ce plan",watchWorld:"Suivre dans Miniverse",openWorld:"Ouvrir dans un onglet",histSearch:"Rechercher par demande, statut ou identifiant",
+  noFiles:"Les fichiers produits apparaîtront ici.",preview:"Aperçu",download:"Télécharger",you:"Vous",
+  noMatches:"Aucun workflow ne correspond à cette recherche.",planReady:"Le plan est prêt. Consultez ses étapes dans le panneau Exécution pour le lancer.",
+  directReady:"Cette demande appelle une réponse texte. Passez en exécution directe pour obtenir la réponse.",
+  planningNow:"Analyse de la demande…",clarification:"Précision demandée",workflowRef:"Ouvrir le workflow",waitingRun:"Connexion au workflow…",
+  requestLost:"La réponse du serveur est indisponible. Vous pouvez retrouver un workflow lancé dans l’historique.",
+  sendError:"La demande n’a pas pu être confirmée.",retryConnection:"Suivi interrompu. Nouvelle tentative…",
+  newRequest:"Nouvelle demande",replyingTo:"Précision pour :",understoodRequest:"Demande comprise",subjectLabel:"Sujet",outputLabel:"Livrable",languageLabel:"Langue",openVideoCreator:"Créer une vidéo",
+  videoSubject:"Sujet principal",videoSubjectPlaceholder:"Ex. Comment les agents IA transforment le travail logiciel",videoDetails:"Brief détaillé (facultatif)",videoBrief:"Contexte, angle, audience, preuves ou consignes particulières…",videoQualityHint:"Le moteur choisit automatiquement le template, le rythme, les effets et le sound design.",videoAdvanced:"Options avancées",videoTemplate:"Template",videoAutoTemplate:"Auto — l’agent décide",videoFormatLabel:"Format",videoLanguage:"Langue",videoDuration:"Durée cible (secondes)",videoMedia:"Média des scènes",produceVideo:"Produire la vidéo",videoCreating:"Création vidéo en cours…",videoTemplateLoading:"Chargement des templates…",videoTemplateAutoHint:"Le moteur sélectionne le template le plus adapté au sujet.",videoTemplateNoInfo:"Template disponible",videoReady:"Vidéo prête"
+});
+Object.assign(I18N.en,{
+  newChat:"New conversation",recent:"Recent conversations",connecting:"Connecting to gateway",connected:"Gateway connected",disconnected:"Gateway unavailable",
+  homeTitle:"What would you like to accomplish?",homeText:"Describe the result you want. The agent plans the steps and selects the tools.",
+  starterVideo:"Create a video",starterVideoHint:"Subject, brief, template and format",starterResearch:"Research a topic",starterResearchHint:"Findings and sources",
+  starterDocument:"Process a document",starterDocumentHint:"Extraction and reports",starterCode:"Work on code",starterCodeHint:"Diagnosis and fixes",
+  attachLabel:"Attach",modeAuto:"Run directly",modePlan:"Review the plan",panePlan:"Plan",paneActivity:"Activity",paneFiles:"Files",
+  launch:"Run this plan",watchWorld:"Follow in Miniverse",openWorld:"Open in a tab",histSearch:"Search by request, status or ID",
+  noFiles:"Produced files will appear here.",preview:"Preview",download:"Download",you:"You",
+  noMatches:"No workflows match your search.",planReady:"The plan is ready. Review its steps in the Run panel before launching it.",
+  directReady:"This request calls for a written answer. Switch to direct execution to get the answer.",
+  planningNow:"Analyzing the request…",clarification:"Clarification requested",workflowRef:"Open workflow",waitingRun:"Connecting to workflow…",
+  requestLost:"The server reply was unavailable. A started workflow may be in History.",
+  sendError:"The request could not be confirmed.",retryConnection:"Connection interrupted. Reconnecting…",
+  newRequest:"New request",replyingTo:"Clarifying:",understoodRequest:"Understood request",subjectLabel:"Subject",outputLabel:"Deliverable",languageLabel:"Language",openVideoCreator:"Create a video",
+  videoSubject:"Main subject",videoSubjectPlaceholder:"e.g. How AI agents are changing software work",videoDetails:"Detailed brief (optional)",videoBrief:"Context, angle, audience, evidence or special instructions…",videoQualityHint:"The engine automatically chooses the template, pacing, effects and sound design.",videoAdvanced:"Advanced options",videoTemplate:"Template",videoAutoTemplate:"Auto — agent decides",videoFormatLabel:"Format",videoLanguage:"Language",videoDuration:"Target duration (seconds)",videoMedia:"Scene media",produceVideo:"Produce video",videoCreating:"Creating video…",videoTemplateLoading:"Loading templates…",videoTemplateAutoHint:"The engine selects the template best suited to the subject.",videoTemplateNoInfo:"Available template",videoReady:"Video ready"
+});
+Object.assign(I18N.ar,{
+  newChat:"محادثة جديدة",recent:"المحادثات الأخيرة",connecting:"جارٍ الاتصال بالبوابة",connected:"البوابة متصلة",disconnected:"البوابة غير متاحة",
+  homeTitle:"ماذا تريد أن تنجز؟",homeText:"صف النتيجة المطلوبة. يخطط الوكيل للخطوات ويختار الأدوات.",
+  starterVideo:"إنشاء فيديو",starterVideoHint:"الموضوع والوصف والقالب والتنسيق",starterResearch:"البحث في موضوع",starterResearchHint:"النتائج والمصادر",
+  starterDocument:"معالجة مستند",starterDocumentHint:"استخراج وتقارير",starterCode:"العمل على الشيفرة",starterCodeHint:"تشخيص وتصحيح",
+  attachLabel:"إرفاق",modeAuto:"تنفيذ مباشر",modePlan:"مراجعة الخطة",panePlan:"الخطة",paneActivity:"النشاط",paneFiles:"الملفات",
+  launch:"تنفيذ هذه الخطة",watchWorld:"المتابعة في Miniverse",openWorld:"فتح في علامة تبويب",histSearch:"البحث حسب الطلب أو الحالة أو المعرّف",
+  noFiles:"ستظهر الملفات الناتجة هنا.",preview:"معاينة",download:"تنزيل",you:"أنت",
+  noMatches:"لا يوجد سير عمل يطابق البحث.",planReady:"الخطة جاهزة. راجع خطواتها في لوحة التنفيذ ثم ابدأها.",
+  directReady:"يتطلب هذا الطلب إجابة نصية. اختر التنفيذ المباشر للحصول عليها.",
+  planningNow:"جارٍ تحليل الطلب…",clarification:"مطلوب توضيح",workflowRef:"فتح سير العمل",waitingRun:"جارٍ الاتصال بسير العمل…",
+  requestLost:"تعذّر استلام الرد. قد تجد سير العمل الذي بدأ في السجل.",
+  sendError:"تعذّر تأكيد الطلب.",retryConnection:"انقطع الاتصال. جارٍ إعادة المحاولة…",
+  newRequest:"طلب جديد",replyingTo:"توضيح للطلب:",understoodRequest:"الطلب المفهوم",subjectLabel:"الموضوع",outputLabel:"النتيجة",languageLabel:"اللغة",openVideoCreator:"إنشاء فيديو",
+  videoSubject:"الموضوع الرئيسي",videoSubjectPlaceholder:"مثال: كيف تغيّر وكلاء الذكاء الاصطناعي العمل البرمجي",videoDetails:"الوصف التفصيلي (اختياري)",videoBrief:"السياق، الزاوية، الجمهور، الأدلة أو التعليمات الخاصة…",videoQualityHint:"يختار المحرك تلقائياً القالب والإيقاع والتأثيرات وتصميم الصوت.",videoAdvanced:"خيارات متقدمة",videoTemplate:"القالب",videoAutoTemplate:"تلقائي — يقرر الوكيل",videoFormatLabel:"التنسيق",videoLanguage:"اللغة",videoDuration:"المدة المستهدفة (بالثواني)",videoMedia:"وسائط المشاهد",produceVideo:"إنتاج الفيديو",videoCreating:"جارٍ إنشاء الفيديو…",videoTemplateLoading:"جارٍ تحميل القوالب…",videoTemplateAutoHint:"يختار المحرك القالب الأنسب للموضوع.",videoTemplateNoInfo:"قالب متاح",videoReady:"الفيديو جاهز"
+});
+const LIVE_COPY = {
+  fr:{connectingLive:"Connexion",streamLive:"En direct",pollingLive:"Actualisation",offlineLive:"Reconnexion",
+    activeTool:"Outil en cours",startingTool:"Préparation de la prochaine étape",retryTool:"Nouvelle tentative",fallbackTool:"Outil de repli",
+    studioStages:"Étapes du studio",studioProgress:"Progression du studio",
+    eventFilterLabel:"Afficher",eventAll:"Toute l’activité",eventSteps:"Étapes et outils",eventErrors:"Erreurs et relances",
+    noFilteredEvents:"Aucun événement pour ce filtre.",eventPrepared:"Plan préparé",eventCreated:"Workflow créé",eventLaunch:"Plan lancé",
+    eventStarted:"Outil démarré",eventRetry:"Nouvelle tentative",eventFallback:"Outil de repli",eventFallbackDone:"Repli terminé",eventPhase:"Phase du studio",
+    eventDone:"Étape terminée",eventFailed:"Étape échouée",eventSkipped:"Étape ignorée",eventFinished:"Workflow terminé",
+    eventCancel:"Annulation demandée",eventResume:"Workflow repris",eventStatus:"État du workflow",countSteps:"étapes terminées"},
+  en:{connectingLive:"Connecting",streamLive:"Live",pollingLive:"Refreshing",offlineLive:"Reconnecting",
+    activeTool:"Tool running",startingTool:"Preparing the next step",retryTool:"Retrying",fallbackTool:"Fallback tool",
+    studioStages:"Studio stages",studioProgress:"Studio progress",
+    eventFilterLabel:"Show",eventAll:"All activity",eventSteps:"Steps and tools",eventErrors:"Errors and retries",
+    noFilteredEvents:"No events match this filter.",eventPrepared:"Plan prepared",eventCreated:"Workflow created",eventLaunch:"Plan launched",
+    eventStarted:"Tool started",eventRetry:"Retrying",eventFallback:"Fallback tool",eventFallbackDone:"Fallback completed",eventPhase:"Studio stage",
+    eventDone:"Step completed",eventFailed:"Step failed",eventSkipped:"Step skipped",eventFinished:"Workflow finished",
+    eventCancel:"Cancellation requested",eventResume:"Workflow resumed",eventStatus:"Workflow status",countSteps:"steps completed"},
+  ar:{connectingLive:"جارٍ الاتصال",streamLive:"مباشر",pollingLive:"تحديث",offlineLive:"إعادة الاتصال",
+    activeTool:"أداة قيد التشغيل",startingTool:"تجهيز الخطوة التالية",retryTool:"محاولة جديدة",fallbackTool:"أداة بديلة",
+    studioStages:"مراحل الاستوديو",studioProgress:"تقدم الاستوديو",
+    eventFilterLabel:"عرض",eventAll:"كل النشاط",eventSteps:"الخطوات والأدوات",eventErrors:"الأخطاء والمحاولات",
+    noFilteredEvents:"لا أحداث تطابق هذا المرشح.",eventPrepared:"الخطة جاهزة",eventCreated:"أُنشئ سير العمل",eventLaunch:"أُطلقت الخطة",
+    eventStarted:"بدأت الأداة",eventRetry:"محاولة جديدة",eventFallback:"أداة بديلة",eventFallbackDone:"انتهت الأداة البديلة",eventPhase:"مرحلة الاستوديو",
+    eventDone:"اكتملت الخطوة",eventFailed:"فشلت الخطوة",eventSkipped:"تُخطيت الخطوة",eventFinished:"انتهى سير العمل",
+    eventCancel:"طُلب الإلغاء",eventResume:"استُؤنف سير العمل",eventStatus:"حالة سير العمل",countSteps:"خطوات مكتملة"}
+};
+for(const language of Object.keys(LIVE_COPY))Object.assign(I18N[language],LIVE_COPY[language]);
+const EVENT_LABELS = {
+  prepared:"eventPrepared",created:"eventCreated",launched:"eventLaunch",step_started:"eventStarted",
+  step_retry:"eventRetry",step_fallback_started:"eventFallback",step_fallback:"eventFallbackDone",step_phase:"eventPhase",
+  step_completed:"eventDone",step_failed:"eventFailed",step_skipped:"eventSkipped",finished:"eventFinished",
+  cancel_requested:"eventCancel",resumed:"eventResume",status:"eventStatus"
+};
+var STARTERS = {
+  fr:{video:"Crée une vidéo YouTube faceless d’une minute sur les volcans, avec voix et sous-titres.",research:"Fais une recherche sur [sujet] et résume les résultats avec des sources vérifiables.",document:"Analyse le document joint et prépare une synthèse structurée.",code:"Analyse [fichier ou projet], explique le problème et corrige-le."},
+  en:{video:"Create a one-minute faceless YouTube video about volcanoes, with narration and captions.",research:"Research [topic] and summarize your findings with verifiable sources.",document:"Analyze the attached document and prepare a structured summary.",code:"Analyze [file or project], explain the issue and fix it."},
+  ar:{video:"أنشئ فيديو يوتيوب بدون ظهور لمدة دقيقة عن البراكين، مع تعليق صوتي وترجمة.",research:"ابحث عن [الموضوع] واكتب ملخصاً مع مصادر موثوقة.",document:"حلل المستند المرفق وقدّم ملخصاً منظماً.",code:"حلل [الملف أو المشروع] واشرح المشكلة وأصلحها."}
+};
+function t(k){var d=I18N[state.lang]||I18N.fr;return d[k]||I18N.fr[k]||k;}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function $(id){return document.getElementById(id);}
+function readPreference(key){try{return localStorage.getItem(key);}catch(error){return null;}}
+function requestErrorMessage(value){
+  if(typeof value==="string")return value.slice(0,600);
+  if(Array.isArray(value))return value.map(item=>item.msg||String(item)).join(" · ").slice(0,600);
+  return value&&typeof value==="object"?String(value.message||value.error||t("requestFailed")):t("requestFailed");
+}
+function api(path,opts){
+  opts=opts||{}; var method=(opts.method||"GET").toUpperCase();
+  var headers=Object.assign({"Accept":"application/json"},opts.headers||{});
+  if(method!=="GET"&&TOKEN){headers["X-Gateway-Token"]=TOKEN;}
+  if(opts.requestId)headers["X-Request-ID"]=opts.requestId;
+  if(opts.body&&!(opts.body instanceof FormData)&&!headers["Content-Type"]){headers["Content-Type"]="application/json";}
+  var timeout=opts.timeout===undefined?(method==="GET"?20000:120000):opts.timeout;
+  var controller=new AbortController(),timedOut=false;
+  var abort=function(){controller.abort();};
+  if(opts.signal){if(opts.signal.aborted)abort();else opts.signal.addEventListener("abort",abort,{once:true});}
+  var timer=timeout>0?setTimeout(function(){timedOut=true;controller.abort();},timeout):null;
+  return fetch(path,{method:method,headers:headers,body:opts.body,signal:controller.signal}).then(function(r){
+    return r.text().then(function(txt){
+      var data={}; try{data=txt?JSON.parse(txt):{};}catch(e){data={text:txt};}
+      if(!r.ok){var error=new Error(requestErrorMessage(data.error||data.detail||data.text||("HTTP "+r.status)));error.status=r.status;error.data=data;throw error;}
+      if(txt&&data.text===txt)throw new Error(t("badResponse"));
+      return data;
+    });
+  }).catch(function(error){
+    if(timedOut)throw new Error(state.lang==="en"?"The server took too long to respond.":state.lang==="ar"?"استغرق الخادم وقتاً طويلاً للرد.":"Le serveur met trop de temps à répondre.");
+    throw error;
+  }).finally(function(){if(timer)clearTimeout(timer);if(opts.signal)opts.signal.removeEventListener("abort",abort);});
+}
+function contextCopy(){
+  return state.lang==="en"?{loading:"Agent context…",ready:"ready",working:"working",degraded:"degraded",unknown:"unknown",activity:"Activity",state:"State",capabilities:"Capabilities",rag:"RAG",studio:"Studio",work:"Active work",missions:"Missions",profile:"Profile",llm:"LLM",defaults:"defaults",docs:"docs",recipes:"recipes",workflow:"workflow(s)",mission:"mission(s)",unavailable:"unavailable"}
+    :state.lang==="ar"?{loading:"سياق الوكيل…",ready:"جاهز",working:"قيد العمل",degraded:"متدهور",unknown:"غير معروف",activity:"النشاط",state:"الحالة",capabilities:"القدرات",rag:"RAG",studio:"الاستوديو",work:"العمل النشط",missions:"المهام",profile:"الملف",llm:"LLM",defaults:"افتراضي",docs:"مستندات",recipes:"وصفات",workflow:"سير عمل",mission:"مهمة",unavailable:"غير متاح"}
+    :{loading:"Contexte de l’agent…",ready:"prêt",working:"en cours",degraded:"dégradé",unknown:"inconnu",activity:"Activité",state:"État",capabilities:"Capacités",rag:"RAG",studio:"Studio",work:"Travail actif",missions:"Missions",profile:"Profil",llm:"LLM",defaults:"défauts",docs:"docs",recipes:"recettes",workflow:"workflow(s)",mission:"mission(s)",unavailable:"indisponible"};
+}
+function renderAgentContext(data){
+  state.agentContext=data||null;
+  var c=contextCopy(),dot=$("agentContextDot"),summary=$("agentContextSummary");
+  [["agentContextState",c.state],["agentContextCaps",c.capabilities],["agentContextRag",c.rag],["agentContextStudio",c.studio],["agentContextWork",c.work],["agentContextMissions",c.missions],["agentContextProfile",c.profile],["agentContextLLM",c.llm]].forEach(function(item){
+    var value=$(item[0]);if(value&&value.previousElementSibling)value.previousElementSibling.textContent=item[1];
+  });
+  if(!data||data.error){
+    dot.className="dot down";summary.textContent=c.unavailable;$("agentContextDoing").textContent=(data&&data.error)||c.unavailable;
+    ["agentContextState","agentContextCaps","agentContextRag","agentContextStudio","agentContextWork","agentContextMissions","agentContextProfile","agentContextLLM"].forEach(function(id){$(id).textContent="—";});
+    return;
+  }
+  var health=data.health||{},healthValues=Object.keys(health).map(function(k){return String(health[k]||"");});
+  var degraded=healthValues.some(function(v){return v.indexOf("down")>=0||v.indexOf("http ")===0;})||!!(data.background||{}).stop;
+  var active=data.active_work||{},rag=data.rag||{},studio=data.studio||{},background=data.background||{},profile=data.profile||{};
+  var caps=Number((data.registry||{}).total||0),docs=Number(rag.documents||0),recipes=Array.isArray(studio.recipes)?studio.recipes.length:0;
+  var workflowCount=Number(active.workflows||0),missionCount=Array.isArray(data.missions)?data.missions.filter(function(m){return !["completed","failed","cancelled","blocked","interrupted"].includes(String(m.status||""));}).length:0;
+  var local=data.llm&&data.llm.local||{},cloud=data.llm&&data.llm.cloud||{};
+  var stateLabel=String(background.state||c.unknown),doing=String(background.doing||c.unknown);
+  dot.className="dot "+(degraded?"warn":workflowCount||missionCount?"up":"up");
+  summary.textContent=stateLabel+" · "+caps+" "+c.capabilities.toLowerCase();
+  $("agentContextDoing").textContent=doing;
+  $("agentContextState").textContent=stateLabel+(degraded?" · "+c.degraded:workflowCount||missionCount?" · "+c.working:" · "+c.ready);
+  $("agentContextCaps").textContent=caps+" "+c.capabilities.toLowerCase();
+  $("agentContextRag").textContent=docs+" "+c.docs+" · "+Number(rag.chunks||0)+" chunks";
+  $("agentContextStudio").textContent=studio.available?recipes+" "+c.recipes:"— "+(studio.error||c.unavailable);
+  $("agentContextWork").textContent=workflowCount+" "+c.workflow+(active.steps&&active.steps.length?" · "+active.steps.length+" étape(s)":"");
+  $("agentContextMissions").textContent=missionCount+" "+c.mission;
+  $("agentContextProfile").textContent=[profile.preferred_format,profile.preferred_voice].filter(Boolean).join(" · ")||c.defaults;
+  $("agentContextLLM").textContent=(cloud.alive?"cloud":"cloud off")+" · "+(local.alive?"local":"local off");
+}
+var contextRequest=null;
+function loadAgentContext(){
+  if(contextRequest)return contextRequest;
+  contextRequest=api("/portal/context").then(function(data){renderAgentContext(data);return data;}).catch(function(error){renderAgentContext({error:error.message});return null;}).finally(function(){contextRequest=null;});
+  return contextRequest;
+}
+function startAgentContext(){
+  loadAgentContext();
+  clearInterval(state.contextTimer);
+  state.contextTimer=setInterval(function(){if(!document.hidden&&navigator.onLine!==false)loadAgentContext();},20000);
+}
+var toastTimer=null;
+function toast(msg,isErr){var el=$("toast");el.textContent=msg;el.className="toast"+(isErr?" err":"");clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.className="toast hidden";},4200);}
+function banner(msg){ $("bannerText").textContent=msg; $("banner").classList.remove("hidden"); }
+$("bannerClose").onclick=function(){$("banner").classList.add("hidden");};
+function statusLabel(value){return (STATUS[state.lang]||STATUS.fr)[value]||value||"—";}
+function updateComposer(){
+  const blocked = state.currentId && (!state.run || !TERMINAL.has(state.run.status));
+  const busy=!!(state.chat&&(state.chat.submitting||state.chat.uploading));
+  $("sendBtn").disabled = busy || !!blocked;
+  $("sendBtn").setAttribute("aria-busy", String(busy));
+  $("attachments").setAttribute("aria-busy",String(!!(state.chat&&state.chat.uploading)));
+  const followUp=state.chat&&state.chat.followUp;
+  $("clarificationContext").classList.toggle("hidden",!followUp);
+  $("clarificationText").textContent=followUp?t("replyingTo")+" "+String(followUp.request||followUp.message||"").slice(0,180):"";
+}
+$("newRequestBtn").onclick=()=>{
+  if(!state.chat)return;
+  state.chat.followUp=null;persistWorkspace();updateComposer();$("prompt").focus();
+};
+function applyLang(){
+  document.documentElement.lang=state.lang;
+  document.documentElement.dir=state.lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i18n]").forEach(function(el){el.textContent=t(el.getAttribute("data-i18n"));});
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(function(el){el.placeholder=t(el.getAttribute("data-i18n-placeholder"));});
+  $("langSelect").value=state.lang;
+  try{localStorage.setItem("pilot.lang",state.lang);}catch(error){}
+  renderMessages(); renderHistory(); renderRecent();
+  if(state.run)renderRun(state.run);
+  renderLive();renderEvents();updateComposer();
+  if(state.view==="caps")renderCapsStats();
+  document.title = "LLM Pilot";
+  switchView(state.view, false);
+  if($("view-integrations").classList.contains("active"))loadConnectors();
+}
+function lastUserWantsJson(idx){
+  var arr=state.messages||[];
+  var start=(typeof idx==="number"?idx:arr.length)-1;
+  for(var i=start;i>=0;i--){
+    if(arr[i]&&arr[i].role==="user"){
+      return /\bjson\b/i.test(String(arr[i].text||""));
+    }
+  }
+  return false;
+}
+function humanizeJsonValue(v,depth){
+  if(v==null)return "";
+  if(typeof v==="boolean")return v?"oui":"non";
+  if(typeof v==="number"||typeof v==="string")return String(v).trim();
+  if(Array.isArray(v)){
+    if(!v.length)return "aucun element";
+    return v.slice(0,5).map(function(x){return humanizeJsonValue(x,(depth||0)+1);}).filter(Boolean).join(" ; ");
+  }
+  if(typeof v==="object"){
+    var pref=["message","reply","answer","summary","detail","error","result","status","title","name","tool"];
+    var out=[];
+    pref.forEach(function(k){
+      if(v[k]!=null&&String(v[k]).trim()&&typeof v[k]!=="object"){out.push(String(v[k]).trim());}
+    });
+    if(out.length)return out.slice(0,3).join(" — ");
+    return Object.keys(v).slice(0,5).map(function(k){
+      var val=humanizeJsonValue(v[k],(depth||0)+1);
+      return val?(k+" : "+val):"";
+    }).filter(Boolean).join(" · ");
+  }
+  return "";
+}
+function stripUnwantedJson(raw,allowJson){
+  var txt=String(raw==null?"":raw);
+  if(allowJson)return txt;
+  txt=txt.replace(/```(?:json)?\s*([\s\S]*?)```/gi,function(m,inner){
+    var tr=inner.trim();
+    if(tr.charAt(0)==="{"||tr.charAt(0)==="["){
+      try{return humanizeJsonValue(JSON.parse(tr),0)||"";}catch(e){return tr.replace(/[{}\[\]"]/g," ").replace(/\s+/g," ").trim();}
+    }
+    return tr;
+  });
+  txt=txt.replace(/(\{[^{}\n]{6,}\}|\[[^\[\]\n]{6,}\])/g,function(m){
+    try{
+      var parsed=JSON.parse(m);
+      return humanizeJsonValue(parsed,0)||"";
+    }catch(e){
+      return m;
+    }
+  });
+  return txt;
+}
+function md(text,allowJson){
+  var cleaned=stripUnwantedJson(text||"",!!allowJson);
+  var s=esc(cleaned);
+  if(allowJson){
+    s=s.replace(/```([\s\S]*?)```/g,function(m,p){return "<pre class=\"json\">"+p.trim()+"</pre>";});
+  }else{
+    s=s.replace(/```([\s\S]*?)```/g,function(m,p){return "<pre>"+p.trim()+"</pre>";});
+  }
+  s=s.replace(/^### (.+)$/gm,"<h3>$1</h3>").replace(/^## (.+)$/gm,"<h2>$1</h2>");
+  s=s.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+  s=s.replace(/^- (.+)$/gm,"<li>$1</li>");
+  s=s.replace(/(<li>.*<\/li>)/gs,function(m){return "<ul>"+m+"</ul>";});
+  return s;
+}
+function fmtDetail(d){
+  if(d==null) return "";
+  if(typeof d!=="object") return String(d).slice(0,180);
+  if(Array.isArray(d)) return d.slice(0,3).map(function(x){return typeof x==="object"?JSON.stringify(x).slice(0,60):String(x).slice(0,60);}).join(" · ");
+  return Object.keys(d).slice(0,4).map(function(k){
+    var v=d[k];
+    return k+"="+(v&&typeof v==="object"?JSON.stringify(v).slice(0,70):String(v).slice(0,70));
+  }).join(" · ");
+}
+function blankChat(){
+  return {id:Array.from(crypto.getRandomValues(new Uint8Array(12)),byte=>byte.toString(16).padStart(2,"0")).join(""),title:"",messages:[],files:[],draft:"",runId:"",mode:"auto",followUp:null,pendingRequestId:"",pendingRequestKey:"",uploading:0};
+}
+var workspaceTimer=null,storageWarningShown=false;
+function scheduleWorkspaceSave(){clearTimeout(workspaceTimer);workspaceTimer=setTimeout(persistWorkspace,350);}
+function persistWorkspace(){
+  clearTimeout(workspaceTimer);
+  try{
+    const chats=state.chats.filter(c=>c===state.chat||c.messages.length||c.draft||c.files.length).slice(0,40);
+    localStorage.setItem(WORKSPACE_KEY,JSON.stringify({
+      active:state.chat && state.chat.id,
+      chats:chats.map(c=>({id:c.id,title:c.title,messages:c.messages.slice(-30),
+        files:c.files,draft:c.draft,runId:c.runId,mode:c.mode,followUp:c.followUp,pendingRequestId:c.pendingRequestId||"",pendingRequestKey:c.pendingRequestKey||""}))
+    }));
+    storageWarningShown=false;
+  }catch(e){if(!storageWarningShown){storageWarningShown=true;toast(state.lang==="en"?"Local saving is unavailable. Keep this tab open to preserve your draft.":state.lang==="ar"?"الحفظ المحلي غير متاح. أبق هذه الصفحة مفتوحة للاحتفاظ بالمسودة.":"Sauvegarde locale indisponible. Gardez cet onglet ouvert pour conserver votre brouillon.",true);}}
+}
+function restoreWorkspace(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(WORKSPACE_KEY)||"null");
+    if(saved&&Array.isArray(saved.chats)){
+      state.chats=saved.chats.filter(c=>c && Array.isArray(c.messages)).map(c=>Object.assign(blankChat(),c));
+      return state.chats.find(c=>c.id===saved.active)||state.chats[0]||blankChat();
+    }
+    const messages=JSON.parse(localStorage.getItem("pilot.messages")||"[]");
+    const migrated=blankChat();
+    if(Array.isArray(messages)){
+      migrated.messages=messages.filter(m=>m&&!m.typing&&typeof m.text==="string");
+      migrated.title=(migrated.messages.find(m=>m.role==="user")||{}).text||"";
+    }
+    return migrated;
+  }catch(e){return blankChat();}
+}
+function element(tag, className, text){
+  const item=document.createElement(tag);
+  if(className)item.className=className;
+  if(text!=null)item.textContent=text;
+  return item;
+}
+function fileName(path){return path.split(/[\\/]/).pop();}
+function fileAction(path){
+  const link=element("a","filelink",fileName(path));
+  link.href="/files/download?path="+encodeURIComponent(path);
+  link.title=t("download")+" · "+fileName(path);
+  return link;
+}
+function addMessage(chat, role, text, extra){
+  chat.messages.push(Object.assign({role,text,at:Date.now(),files:[]},extra));
+  if(chat.messages.length>40)chat.messages.splice(0,chat.messages.length-40);
+  if(role==="user"&&!chat.title)chat.title=text.replace(/\s+/g," ").slice(0,85);
+  if(chat===state.chat)renderMessages(true);
+  renderRecent();
+  persistWorkspace();
+}
+function renderMessages(toEnd){
+  if(!state.chat)return;
+  const box=$("messages"),thread=$("messageThread");
+  const nearEnd=box.scrollHeight-box.scrollTop-box.clientHeight<90;
+  $("chatHome").classList.toggle("hidden",!!state.messages.length||state.chat.submitting===true);
+  const content=document.createDocumentFragment();
+  state.messages.forEach((m,idx)=>{
+    const isUser=m.role==="user";
+    const article=element("article","message-entry "+(isUser?"from-user":"from-agent"));
+    if(!isUser)article.appendChild(element("div","message-avatar","✳"));
+    const inner=element("div","message-inner");
+    inner.appendChild(element("div","message-author",isUser?t("you"):"LLM Pilot"));
+    const message=element("div","msg "+(isUser?"user":"agent"));
+    if(isUser)message.textContent=m.text;
+    else message.innerHTML=md(m.text,lastUserWantsJson(idx));
+    if(m.files&&m.files.length){
+      const files=element("div","files");
+      m.files.forEach(path=>{if(typeof path==="string")files.appendChild(fileAction(path));});
+      message.appendChild(files);
+    }
+    if(m.workflowId&&m.workflowId!==state.currentId){
+      const link=element("button","btn ghost workflow-link",t("workflowRef"));
+      link.onclick=()=>openWorkflowId(m.workflowId);
+      message.appendChild(link);
+    }
+    inner.appendChild(message);article.appendChild(inner);content.appendChild(article);
+  });
+  if(state.chat.submitting){
+    const pending=element("div","submission",t("planningNow"));
+    pending.setAttribute("role","status");content.appendChild(pending);
+  }
+  thread.replaceChildren(content);
+  renderLive();
+  if(toEnd||nearEnd)box.scrollTop=box.scrollHeight;
+}
+function renderRecent(){
+  const box=$("recentChats");
+  box.replaceChildren();
+  const recent=state.chats.filter(c=>c.title).slice(0,12);
+  box.parentElement.classList.toggle("hidden",!recent.length);
+  recent.forEach(chat=>{
+    const row=element("button","recent-chat",chat.title);
+    row.title=chat.title;
+    row.setAttribute("aria-pressed",String(chat===state.chat));
+    row.onclick=()=>{selectChat(chat);switchView("chat");};
+    box.appendChild(row);
+  });
+}
+function selectChat(chat){
+  state.chat=chat;
+  if(!state.chats.includes(chat))state.chats.unshift(chat);
+  state.messages=chat.messages;state.files=chat.files;
+  $("prompt").value=chat.draft;
+  $("sendMode").value=chat.mode;
+  watchRun(chat.runId);
+  renderMessages(true);renderAttachments();renderRecent();updateComposer();persistWorkspace();
+}
+function renderAttachments(){
+  const box=$("attachments");box.replaceChildren();
+  state.files.forEach((file,index)=>{
+    const item=element("div","attach",file.name+" · "+Math.round(file.size/1024)+" Ko");
+    const remove=element("button","","×");
+    remove.title=t("remove");
+    remove.setAttribute("aria-label",t("remove")+" "+file.name);
+    remove.onclick=()=>{state.files.splice(index,1);renderAttachments();persistWorkspace();};
+    item.appendChild(remove);box.appendChild(item);
+  });
+}
+async function uploadFiles(list){
+  if(!list||!list.length)return;
+  const chat=state.chat, data=new FormData();
+  if(list.length>20||Array.from(list).some(file=>file.size>200*1024*1024)){
+    toast(state.lang==="en"?"Maximum 20 files per upload, 200 MB per file.":state.lang==="ar"?"الحد الأقصى 20 ملفاً، و200 ميغابايت لكل ملف.":"Maximum 20 fichiers par envoi, 200 Mo par fichier.",true);return;
+  }
+  chat.uploading=(chat.uploading||0)+1;updateComposer();
+  for(const file of list)data.append("files",file);
+  toast(t("uploading"));
+  try{
+    const result=await api("/uploads",{method:"POST",body:data});
+    for(const file of result.files||[]){
+      if(!chat.files.some(item=>item.path===file.path))chat.files.push(file);
+    }
+    if(chat===state.chat)renderAttachments();
+    persistWorkspace();
+    if(!result.ok)throw new Error(result.error||t("uploadFailed"));
+  }catch(error){
+    for(const file of (error.data&&error.data.files)||[]){if(!chat.files.some(item=>item.path===file.path))chat.files.push(file);}
+    toast(t("uploadFailed")+" · "+error.message,true);
+  }finally{
+    chat.uploading=Math.max(0,chat.uploading-1);persistWorkspace();
+    if(chat===state.chat){renderAttachments();updateComposer();}
+  }
+}
+async function send(){
+  const chat=state.chat;
+  if(!chat||$("sendBtn").disabled)return;
+  const text=$("prompt").value.trim(), attached=chat.files.slice();
+  if(!text&&!attached.length)return;
+  const conversation=chat.messages.filter(entry=>!entry.workflowId&&!entry.system).slice(-6).map(entry=>({
+    role:entry.role==="user"?"user":"assistant",content:entry.text
+  }));
+  const followUp=chat.followUp;
+  const files=attached.map(f=>f.path);
+  const requestKey=JSON.stringify({text,files,mode:$("sendMode").value,followUp,runId:chat.runId});
+  if(chat.pendingRequestKey!==requestKey)chat.pendingRequestId="";
+  chat.pendingRequestKey=requestKey;
+  const request={message:text,files,options:{conversation}};
+  const browserCrypto=typeof globalThis!=="undefined"?globalThis.crypto:null;
+  const randomBytes=browserCrypto&&typeof browserCrypto.getRandomValues==="function"
+    ?Array.from(browserCrypto.getRandomValues(new Uint8Array(10)))
+    :Array.from({length:10},()=>Math.floor(Math.random()*256));
+  chat.pendingRequestId=chat.pendingRequestId||("req_"+randomBytes.map(byte=>byte.toString(16).padStart(2,"0")).join(""));
+  request.options.request_id=chat.pendingRequestId;
+  request.options.trace_id="tr_"+chat.pendingRequestId.replace(/^req_/i,"");
+  // Le chef reçoit un contexte compact et réel : préférences, état de ses
+  // outils, mémoire RAG et studio. Les sorties détaillées restent côté UI et
+  // ne sont jamais injectées en bloc dans le prompt.
+  const agentContext=state.agentContext||{};
+  request.options.user_profile=agentContext.profile||{};
+  request.options.portal_context={
+    background:agentContext.background||{},
+    active_work:agentContext.active_work||{},
+    rag:agentContext.rag||{},
+    studio:{available:!!(agentContext.studio||{}).available,recipes:(agentContext.studio||{}).recipes||[]},
+    registry:{total:Number((agentContext.registry||{}).total||0)},
+  };
+  if(chat.runId)request.options.context_workflow=chat.runId;
+  request.options.context_workflows=[...new Set(chat.messages.map(entry=>entry.workflowId).filter(Boolean).reverse())].slice(0,6);
+  // Only structured user instructions from the current API are carried forward.
+  // Old saved follow-ups contain merged assistant questions and are not replayed.
+  if(followUp&&followUp.request)request.options.clarification={
+    request:followUp.request,replies:followUp.replies||[],files:followUp.files||[]
+  };
+  const mode=$("sendMode").value;
+  chat.draft="";$("prompt").value="";
+  chat.files.length=0;renderAttachments();
+  chat.submitting=true;
+  addMessage(chat,"user",text+(attached.length?"\n"+attached.map(f=>f.name).join(" · "):""));
+  updateComposer();
+  try{
+    const result=await api(mode==="plan"?"/chef/prepare":"/chef/run",{method:"POST",body:JSON.stringify(request),requestId:chat.pendingRequestId,timeout:135000});
+    chat.pendingRequestId="";
+    chat.pendingRequestKey="";
+    chat.followUp=null;
+    if(result.status==="needs_input"){
+      chat.followUp=result.clarification||null;
+    }
+    if(result.id){
+      chat.runId=result.id;
+      if(result.status==="draft")addMessage(chat,"agent",t("planReady"),{workflowId:result.id,system:true,draft:true});
+      if(chat===state.chat){
+        selectPane("plan");watchRun(result.id);
+        if(result.status==="draft"||!narrowPanel.matches)setRunPanel(true);
+      }
+      loadHistory();
+    }else{
+      if(result.status==="direct_answer"&&mode==="plan"){
+        chat.draft=text;
+        chat.files.push(...attached);
+        if(chat===state.chat){$("prompt").value=text;renderAttachments();}
+      }
+      const response=result.reply||result.question||result.error||(result.status==="direct_answer"?t("directReady"):t("badResponse"));
+      addMessage(chat,"agent",response,{system:result.status!=="answered"});
+    }
+  }catch(error){
+    if(!chat.draft){chat.draft=text;if(chat===state.chat)$("prompt").value=text;}
+    chat.files.push(...attached.filter(file=>!chat.files.some(item=>item.path===file.path)));
+    addMessage(chat,"agent",t("sendError")+" "+error.message+"\n"+t("requestLost"),{system:true});
+    if(chat===state.chat)renderAttachments();
+  }finally{
+    chat.submitting=false;persistWorkspace();
+    if(chat===state.chat){renderMessages(true);updateComposer();}
+  }
+}
+function stopWatching(){
+  clearTimeout(state.pollTimer);
+  if(state.watch)state.watch.close();
+  state.watch=null;
+  state.watchVersion+=1;
+}
+function watchRun(id){
+  stopWatching();
+  state.currentId=id||"";state.run=null;state.live=[];state.lastEvent=0;state.events=[];state.focusedStep="";
+  state.transport=id?"connecting":"";
+  renderRun(null);renderLive();renderEvents();updateComposer();
+  if(!id)return;
+  const version=state.watchVersion;
+  let inFlight=false,refreshAgain=false,polling=false,observed=false,retired=false;
+  function alive(){return !retired&&version===state.watchVersion&&id===state.currentId;}
+  async function sync(){
+    if(!alive())return;
+    if(inFlight){refreshAgain=true;return;}
+    inFlight=true;
+    try{
+      const data=await api("/chef/jobs/"+encodeURIComponent(id)+"?answer=0&summary=1");
+      if(!alive())return;
+      if(polling)state.transport="polling";
+      const terminal=TERMINAL.has(data.status);
+      if(terminal||!observed||polling)state.live=data.live||[];
+      state.run=data;renderRun(data);renderLive();updateComposer();
+      if(terminal){
+        const chat=state.chat;
+        const previous=chat.messages.find(m=>m.workflowId===id&&!m.draft);
+        if(previous){
+          if(data.answer)previous.text=data.answer;
+          previous.files=data.artifacts||[];
+          renderMessages();persistWorkspace();
+        }else{
+          addMessage(chat,"agent",data.answer||data.error||statusLabel(data.status),
+            {files:data.artifacts||[],workflowId:id});
+        }
+        loadHistory();
+      }
+      if(state.pane==="activity")loadEvents();
+      if(data.status==="draft"||terminal){
+        retired=true;
+        if(state.watch)state.watch.close();
+        state.watch=null;clearTimeout(state.pollTimer);
+      }else if(polling){
+        clearTimeout(state.pollTimer);state.pollTimer=setTimeout(sync,2300);
+      }
+    }catch(error){
+      if(!alive())return;
+      state.transport="offline";
+      if(!state.run)$("runMeta").textContent=error.message+" · "+t("retryConnection");
+      renderLive();
+      polling=true;
+      clearTimeout(state.pollTimer);state.pollTimer=setTimeout(sync,4500);
+    }finally{
+      inFlight=false;
+      if(refreshAgain&&alive()){
+        refreshAgain=false;clearTimeout(state.pollTimer);sync();
+      }
+    }
+  }
+  if(typeof EventSource==="function"){
+    const stream=new EventSource("/chef/jobs/"+encodeURIComponent(id)+"/watch");
+    state.watch=stream;
+    function connected(){
+      if(!alive())return;
+      polling=false;clearTimeout(state.pollTimer);state.transport="stream";renderLive();
+    }
+    stream.onopen=connected;
+    stream.addEventListener("heartbeat",connected);
+    stream.addEventListener("change",event=>{
+      if(!alive())return;
+      let snap;try{snap=JSON.parse(event.data);}catch(error){polling=true;sync();return;}
+      observed=Array.isArray(snap.live);
+      if(observed)state.live=snap.live;
+      connected();
+      if(!state.run||snap.updated!==state.run.updated||snap.status!==state.run.status)sync();
+      else if(state.pane==="activity"&&snap.last_event>state.lastEvent)loadEvents();
+    });
+    stream.onerror=()=>{
+      if(!alive()||state.watch!==stream)return;
+      if(state.run&&(TERMINAL.has(state.run.status)||state.run.status==="draft"))return;
+      state.transport="offline";renderLive();
+      if(!polling){polling=true;sync();}
+    };
+  }else{polling=true;}
+  sync();
+}
+function selectPane(name){
+  state.pane=name;
+  $("panelNav").querySelectorAll("[data-pane]").forEach(button=>{
+    const active=button.dataset.pane===name;
+    button.setAttribute("aria-pressed",String(active));
+    $("pane-"+button.dataset.pane).classList.toggle("hidden",!active);
+  });
+  if(name==="activity")loadEvents();
+}
+function renderRun(data){
+  const stateLabel=data?statusLabel(data.status):"—";
+  $("runStatus").textContent=stateLabel;
+  $("runStatus").className="pill "+(data?data.status:"");
+  $("runMeta").replaceChildren();
+  $("runProgress").classList.toggle("hidden",!data);
+  for(const id of ["launchBtn","cancelBtn","resumeBtn"])$(id).classList.add("hidden");
+  $("topSub").textContent="";
+  if(!data){
+    $("runMeta").textContent=state.currentId?t("waitingRun"):t("noRun");
+    $("steps").replaceChildren();
+
+    renderArtifacts([]);
+    return;
+  }
+  $("runMeta").appendChild(element("strong","run-request",data.request||data.title||data.id));
+  $("runMeta").appendChild(element("span","run-id",data.id));
+  const understood=data.plan&&data.plan.understanding;
+  if(understood){
+    const block=element("details","request-understanding");
+    block.appendChild(element("summary","",t("understoodRequest")));
+    const labels=[[t("outputLabel"),understood.deliverable],[t("subjectLabel"),understood.subject],
+      [t("languageLabel"),understood.language||(data.plan.intent||{}).language]];
+    for(const [label,value] of labels){
+      if(value)block.appendChild(element("div","",label+" : "+value));
+    }
+    const policyLabels=state.lang==="en"?{
+      no_tests:"No tests",no_publish:"No publication",no_web:"No web research",read_only:"Read only",no_execution:"Plan only"
+    }:state.lang==="ar"?{
+      no_tests:"بدون اختبارات",no_publish:"بدون نشر",no_web:"بدون بحث ويب",read_only:"قراءة فقط",no_execution:"خطة فقط"
+    }:{no_tests:"Sans tests",no_publish:"Sans publication",no_web:"Sans recherche web",read_only:"Lecture seule",no_execution:"Plan uniquement"};
+    const restrictions=Object.entries(understood.policy||{}).filter(([,active])=>active).map(([key])=>policyLabels[key]).filter(Boolean);
+    if(restrictions.length)block.appendChild(element("div","",restrictions.join(" · ")));
+    const constraints=understood.constraints||{};
+    const format=[constraints.aspect,constraints.target_seconds?constraints.target_seconds+" s":""].filter(Boolean);
+    if(format.length)block.appendChild(element("div","",format.join(" · ")));
+    if((understood.source_files||[]).length)block.appendChild(element("div","",t("artifacts")+" : "+understood.source_files.length));
+    block.appendChild(element("p","",understood.original_request));
+    for(const reply of understood.clarifications||[])block.appendChild(element("p","",reply));
+    $("runMeta").appendChild(block);
+  }
+  if(data.error)$("runMeta").appendChild(element("p","run-error",data.error));
+  $("launchBtn").classList.toggle("hidden",data.status!=="draft");
+  $("cancelBtn").classList.toggle("hidden",TERMINAL.has(data.status)||data.cancel_requested);
+  const canResume=["failed","cancelled","interrupted","blocked","completed_with_errors"].includes(data.status)
+    && !(data.metadata&&data.metadata.prepared&&!data.metadata.draft_confirmed);
+  $("resumeBtn").classList.toggle("hidden",!canResume);
+  const steps=data.steps||[];
+  const completed=steps.filter(step=>step.status==="completed").length;
+  $("progressText").textContent=completed+" / "+steps.length+" · "+stateLabel;
+  $("progressBar").max=steps.length||1;$("progressBar").value=completed;
+  if(!TERMINAL.has(data.status)&&data.status!=="draft")$("topSub").textContent=stateLabel;
+  const opened=new Map(Array.from($("steps").children,item=>[item.dataset.step,item.open]));
+  const details=steps.map((step,index)=>{
+    const node=element("details","step "+step.status);
+    node.dataset.step=step.id;
+    const heading=element("summary","");
+    heading.append(element("span","step-index",String(index+1)),element("span","tool",step.tool),
+      element("span","st",statusLabel(step.status)));
+    node.appendChild(heading);
+    const choice=((data.plan||{}).selection||[]).find(item=>item.step===step.id&&item.replaces);
+    if(choice)node.appendChild(element("div","step-deps",(state.lang==="en"?"Available alternative to ":state.lang==="ar"?"بديل متاح لـ ":"Alternative configurée à ")+choice.replaces));
+    const parent=(step.depends_on||[]).map(id=>steps.findIndex(item=>item.id===id)+1).filter(Boolean);
+    if(parent.length)node.appendChild(element("div","step-deps","↳ "+parent.join(", ")));
+    const duration=step.started&&step.finished?Math.max(0,step.finished-step.started):0;
+    if(duration||step.attempts>1)node.appendChild(element("div","step-deps",
+      (duration?duration.toFixed(1)+" s":"")+(step.attempts>1?" · ×"+step.attempts:"")));
+    const output=[step.error,step.output].filter(Boolean).join("\n\n");
+    if(output)node.appendChild(element("pre","",output.slice(0,6000)));
+    node.open=opened.has(step.id)?opened.get(step.id):["failed","running","blocked"].includes(step.status);
+    return node;
+  });
+  $("steps").replaceChildren(...details);
+  renderArtifacts(data.artifacts||[]);
+}
+function focusStep(id){
+  state.focusedStep=id;
+  selectPane("plan");setRunPanel(true);renderLive();
+  const node=Array.from($("steps").children).find(item=>item.dataset.step===id);
+  if(node){
+    node.open=true;
+    node.querySelector("summary").focus({preventScroll:true});
+    node.scrollIntoView({block:"nearest"});
+  }
+}
+function renderStudio(action){
+  const section=$("studioStatus");
+  const stages=action&&Array.isArray(action.stages)?action.stages:[];
+  section.classList.toggle("hidden",!stages.length);
+  if(!stages.length)return;
+  const key=JSON.stringify([state.lang,stages]);
+  if(section.dataset.signature===key)return;
+  section.dataset.signature=key;
+  $("studioStages").replaceChildren(...stages.map(stage=>{
+    const status=stage.status==="done"?"completed":stage.status;
+    const item=element("li","studio-stage");
+    item.dataset.state=status;
+    const title=element("div","studio-stage-title");
+    title.append(element("span","stage-dot"),element("strong","",stage.label||stage.id),
+      element("span","studio-stage-state",statusLabel(status)));
+    item.appendChild(title);
+    if(stage.message&&stage.message!==stage.label&&["running","failed","blocked"].includes(status)){
+      item.appendChild(element("small","studio-stage-note",stage.message));
+    }
+    return item;
+  }));
+}
+function renderLiveSteps(steps,active){
+  const area=$("liveSteps"), signature=JSON.stringify([state.lang,active,steps.map(step=>[step.id,step.tool,step.status])]);
+  if(area.dataset.signature===signature)return;
+  const focused=document.activeElement&&document.activeElement.dataset.liveStep;
+  area.dataset.signature=signature;
+  const nodes=steps.map((step,index)=>{
+    const chip=element("button","live-chip");
+    chip.type="button";chip.dataset.state=step.status;chip.dataset.liveStep=step.id;
+    chip.setAttribute("aria-label",String(index+1)+" · "+step.tool+" · "+statusLabel(step.status));
+    if(step.id===active)chip.setAttribute("aria-current","step");
+    chip.append(element("span","chip-dot"),element("span","chip-tool",step.tool));
+    chip.title=statusLabel(step.status);
+    chip.onclick=()=>focusStep(step.id);
+    return chip;
+  });
+  area.replaceChildren(...nodes);
+  if(focused)nodes.find(chip=>chip.dataset.liveStep===focused)?.focus({preventScroll:true});
+}
+function formatElapsed(started){
+  const seconds=Math.max(0,Math.floor(Date.now()/1000-started));
+  if(seconds<60)return seconds+" s";
+  return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+}
+function updateLiveClock(started){
+  const output=$("liveElapsed");
+  const tick=()=>{output.textContent=started?formatElapsed(started):"";};
+  if(state.clockStart===started)return;
+  clearInterval(state.clock);
+  state.clockStart=started;
+  tick();
+  if(started)state.clock=setInterval(tick,1000);
+}
+function setDisplayText(id,value){
+  const node=$(id);
+  if(node.textContent!==value)node.textContent=value;
+}
+function renderLive(){
+  const box=$("liveConsole");
+  const sending=state.chat&&state.chat.submitting;
+  const run=sending?null:state.run;
+  const visible=Boolean(state.currentId||sending);
+  box.classList.toggle("hidden",!visible);
+  if(!visible){
+    updateLiveClock(0);renderStudio(null);
+    return;
+  }
+  const phase=sending?"planning":run?run.status:"pending";
+  const active=["running","pending","planning"].includes(phase);
+  const actions=active&&!sending?state.live:[];
+  const action=actions.find(item=>item.step===state.focusedStep)||actions[0];
+  const steps=run?run.steps||[]:[];
+  const primaryStep=steps.find(step=>step.id===(action&&action.step))
+    ||steps.find(step=>step.status==="running");
+  const completed=steps.filter(step=>step.status==="completed").length;
+  const count=steps.length?completed+" / "+steps.length+" "+t("countSteps"):"";
+  const caption=phase==="planning"?t("planningNow"):statusLabel(phase);
+  box.dataset.phase=phase;
+  setDisplayText("liveState",caption);
+  const title=(action?.source==="studio"?t("videoTitle"):action?.tool)||primaryStep?.tool||(phase==="planning"?t("runTitle"):
+    active?t(run?"startingTool":"waitingRun"):(run.title||t("runTitle")));
+  setDisplayText("liveTitle",title);
+  $("liveTitle").title=action?.tool||title;
+  const runningMessage=action?.fallback?t("fallbackTool"):action?.attempt>1?t("retryTool")+" "+action.attempt
+    :primaryStep?.error?t("retryTool"):"";
+  const message=action?.message||runningMessage||(TERMINAL.has(phase)&&run?.error)||count||"";
+  setDisplayText("liveMessage",message);
+  $("liveMessage").title=message;
+  const transport=$("liveTransport");
+  const connectionTexts={stream:"streamLive",polling:"pollingLive",connecting:"connectingLive",offline:"offlineLive"};
+  transport.classList.toggle("hidden",!active||!state.currentId||sending);
+  transport.dataset.transport=state.transport;
+  setDisplayText("liveTransport",t(connectionTexts[state.transport]||"connectingLive"));
+  updateLiveClock(active?Number(action?.started||primaryStep?.started||0):0);
+  const bar=$("liveTrack");
+  const measured=typeof action?.progress==="number";
+  $("livePercent").classList.toggle("hidden",!measured);
+  $("livePercent").title=t("studioProgress");
+  setDisplayText("livePercent",measured?new Intl.NumberFormat(state.lang,{style:"percent"}).format(action.progress):"");
+  bar.classList.toggle("hidden",!active||phase==="planning");
+  bar.setAttribute("aria-label",t(measured?"studioProgress":"activeTool"));
+  bar.classList.toggle("indeterminate",!measured);
+  if(measured)bar.value=action.progress;else bar.removeAttribute("value");
+  renderLiveSteps(steps,primaryStep?.id||"");
+  renderStudio(action);
+}
+function renderEvents(){
+  const filter=$("eventFilter").value;
+  const events=state.events.filter(event=>{
+    if(filter==="steps")return event.kind.startsWith("step_");
+    if(filter==="errors")return ["step_failed","step_retry","step_fallback_started"].includes(event.kind)
+      || Boolean(event.detail&&(event.detail.error||event.detail.errors));
+    return true;
+  });
+  const list=$("eventList");
+  if(!events.length){
+    list.replaceChildren(element("p","empty",t(state.events.length?"noFilteredEvents":"emptyEvents")));
+    return;
+  }
+  const nearEnd=list.scrollHeight-list.scrollTop-list.clientHeight<24;
+  list.replaceChildren(...events.map(event=>{
+    const row=element("article","event-row");
+    row.dataset.kind=event.kind;
+    const detail=event.detail||{};
+    const title=t(EVENT_LABELS[event.kind]||event.kind);
+    const heading=detail.step?element("button","event-jump",title):element("strong","",title);
+    if(detail.step)heading.onclick=()=>focusStep(detail.step);
+    const time=element("time","",new Date(event.ts*1000).toLocaleTimeString(state.lang));
+    const context=[detail.tool,detail.phase,detail.status?statusLabel(detail.status):"",detail.error,
+      Array.isArray(detail.errors)?detail.errors.join(" · "):"",detail.attempt>1?"×"+detail.attempt:""].filter(Boolean);
+    row.append(time,heading,element("span","",context.join(" · ")||fmtDetail(detail)));
+    return row;
+  }));
+  if(nearEnd)list.scrollTop=list.scrollHeight;
+}
+async function loadEvents(){
+  const id=state.currentId,version=state.watchVersion,after=state.lastEvent;
+  if(!id)return;
+  try{
+    const response=await api("/chef/jobs/"+encodeURIComponent(id)+"/events?after="+after);
+    if(version!==state.watchVersion)return;
+    const next=(response.events||[]).filter(event=>event.id>state.lastEvent);
+    if(next.length){
+      state.lastEvent=next[next.length-1].id;
+      state.events=state.events.concat(next).slice(-120);
+      renderEvents();
+      if(next.length>=200)loadEvents();
+    }
+  }catch(error){if(version===state.watchVersion&&!state.lastEvent)$("eventList").textContent=error.message;}
+}
+function renderArtifacts(files){
+  const list=$("artifactList");
+  $("artifactCount").textContent=files.length?String(files.length):"";
+  if(!files.length){list.replaceChildren(element("p","empty",t("noFiles")));return;}
+  list.replaceChildren(...files.map(path=>{
+    const item=element("article","artifact-card");
+    item.appendChild(element("strong","",fileName(path)));
+    const actions=element("div","artifact-actions");
+    const link=fileAction(path);link.textContent=t("download");actions.appendChild(link);
+    if(/\.(mp4|mp3|wav|png|jpe?g|webp)$/i.test(path)){
+      const button=element("button","btn ghost",t("preview"));
+      button.onclick=()=>showArtifact(path);
+      actions.appendChild(button);
+    }
+    item.appendChild(actions);return item;
+  }));
+}
+function showArtifact(path){
+  const dialog=$("artifactDialog"), media=/\.mp4$/i.test(path)?"video":/\.(mp3|wav)$/i.test(path)?"audio":"img";
+  const item=element(media,"");
+  if(media==="img")item.alt=fileName(path);
+  else{item.controls=true;item.preload="metadata";}
+  item.src="/files/preview?path="+encodeURIComponent(path);
+  item.onerror=()=>$("artifactPreview").replaceChildren(fileAction(path));
+  $("artifactName").textContent=fileName(path);$("artifactPreview").replaceChildren(item);
+  dialog.showModal();
+}
+function loadHistory(){
+  return api("/chef/jobs?limit=80").then(result=>{
+    state.history=result.workflows||[];renderHistory();
+  }).catch(error=>{
+    if(state.view==="history")$("historyList").replaceChildren(element("p","empty",error.message));
+  });
+}
+function openWorkflow(workflow){
+  const chat=state.chats.find(c=>c.runId===workflow.id)||Object.assign(blankChat(),{
+    title:workflow.title||workflow.id,runId:workflow.id,
+    messages:workflow.request?[{role:"user",text:workflow.request,files:[]}]:[]
+  });
+  selectChat(chat);switchView("chat");selectPane("plan");setRunPanel(true);
+}
+function renderHistory(){
+  const box=$("historyList"),search=$("histSearch").value.trim().toLocaleLowerCase();
+  const history=state.history.filter(w=>[w.title,w.request,w.id,statusLabel(w.status)].join(" ").toLocaleLowerCase().includes(search));
+  $("histCount").textContent=String(history.length);
+  if(!history.length){box.replaceChildren(element("p","empty",t(search?"noMatches":"emptyHistory")));return;}
+  box.replaceChildren(...history.map(w=>{
+    const row=element("button","hist-row");
+    const label=element("div","t");
+    label.append(element("b","",w.title||w.id),element("span","",w.id+" · "+new Date((w.updated||w.created)*1000).toLocaleString()));
+    row.append(label,element("span","pill "+w.status,statusLabel(w.status)));
+    row.onclick=()=>openWorkflow(w);
+    return row;
+  }));
+}
+function renderCapsItems(items){
+  var list=$("capsList");list.innerHTML="";
+  if(!items.length){list.innerHTML='<div class="empty">'+esc(t("emptyCaps"))+'</div>';return;}
+  items.forEach(function(c){
+    var d=document.createElement("div");d.className="card";
+    var h=document.createElement("h3");h.textContent=c.id;
+    var p=document.createElement("p");p.textContent=(c.description||"").slice(0,240);
+    var row=document.createElement("div");row.className="row";
+    function tag(txt,cls){var s=document.createElement("span");s.className="tag "+(cls||"");s.textContent=txt;row.appendChild(s);}
+    tag(c.category||"", "");tag(c.risk||"", "");tag(c.kind||"", "");
+    tag(c.configured?t("configured"):t("missing"),c.configured?"ok":"bad");
+    var btn=document.createElement("button");btn.className="btn";
+    if(c.kind==="connector"){
+      btn.textContent=t("configure");
+      btn.onclick=function(){switchView("integrations");setTimeout(function(){var el=$("connectorsList");if(el)el.scrollIntoView({block:"start"});},80);};
+    }else{
+      btn.textContent=t("use");
+      btn.onclick=function(){$("prompt").value=c.id+" · ";switchView("chat");$("prompt").focus();};
+    }
+    row.appendChild(btn);
+    d.appendChild(h);d.appendChild(p);d.appendChild(row);list.appendChild(d);
+  });
+}
+var capsRequest=null,capSearchVersion=0,capSearchTimer=null;
+function loadCapsAll(){
+  if(capsRequest)return capsRequest;
+  capsRequest=api("/capabilities").then(function(res){
+    state.caps=res.capabilities||[];
+    if(!$("capSearch").value.trim())renderCapsItems(state.caps);
+  }).catch(function(e){toast(e.message,true);}).finally(function(){capsRequest=null;});
+  return capsRequest;
+}
+function renderCapsStats(){
+  api("/capabilities?summary=1").then(function(res){
+    var reg=res.registry||{};
+    $("capsCount").textContent=reg.total?("("+reg.total+")"):"";
+    var box=$("capsStats");box.innerHTML="";
+    function stat(k,v){var d=document.createElement("div");d.className="stat";d.innerHTML="<b>"+esc(v)+"</b>"+esc(k);box.appendChild(d);}
+    stat("capacités",reg.total||0);
+    stat(t("configured"),reg.configured||0);
+    var missing=(reg.unconfigured||0);stat(t("missing"),missing);
+    var cats=reg.by_category||{};
+    Object.keys(cats).forEach(function(c){stat(c,cats[c]);});
+    if(!state.caps.length)loadCapsAll();
+  }).catch(function(){});
+}
+function searchCaps(){
+  clearTimeout(capSearchTimer);
+  const version=++capSearchVersion;
+  var q=$("capSearch").value.trim();
+  if(!q){if(state.caps.length)renderCapsItems(state.caps);else loadCapsAll();return;}
+  api("/capabilities?query="+encodeURIComponent(q)).then(function(res){
+    if(version===capSearchVersion&&$("capSearch").value.trim()===q)renderCapsItems(res.capabilities||[]);
+  }).catch(function(e){if(version===capSearchVersion)toast(e.message,true);});
+}
+function loadIntegrations(){
+  api("/integrations").then(function(res){
+    var box=$("integrationsList");box.innerHTML="";
+    (res.keys||[]).forEach(function(k){
+      var row=document.createElement("div");row.className="integration";
+      var lbl=document.createElement("div");lbl.className="lbl";
+      var b=document.createElement("b");b.textContent=k.label||k.key;var s=document.createElement("span");
+      s.textContent=k.key+" · "+(k.configured?t("configured"):t("missing"));lbl.appendChild(b);lbl.appendChild(s);
+      var inp=document.createElement("input");inp.type="password";inp.autocomplete="off";inp.placeholder=k.configured?"•••••• (conservée)":t("missing");inp.setAttribute("data-key",k.key);
+      var clear=document.createElement("label");clear.className="clear";
+      var cb=document.createElement("input");cb.type="checkbox";cb.setAttribute("data-clear",k.key);
+      clear.appendChild(cb);clear.appendChild(document.createTextNode(t("remove")));
+      var tag=document.createElement("span");tag.className="pill "+(k.configured?"completed":"failed");tag.textContent=k.configured?"✓":"—";
+      row.appendChild(lbl);row.appendChild(inp);row.appendChild(clear);row.appendChild(tag);
+      box.appendChild(row);
+    });
+    $("integrationsNote").textContent=res.env_file||"";
+  }).catch(function(e){toast(e.message,true);});
+}
+function loadConnectors(){
+  var box=$("connectorsList");if(!box)return;
+  api("/connectors").then(function(res){
+    box.innerHTML="";
+    var list=res.connectors||[];
+    if(res.config_error){
+      var err=document.createElement("div");err.className="note";err.textContent=res.config_error;box.appendChild(err);
+    }
+    if(!list.length){box.innerHTML='<div class="empty">'+esc(t("connectorNo"))+'</div>';return;}
+    list.forEach(function(c){
+      var d=document.createElement("div");d.className="connector";
+      var h=document.createElement("h3");h.textContent=c.name;
+      var meta=document.createElement("div");meta.className="meta";
+      var allowed=Array.isArray(c.allowed_paths)?c.allowed_paths:(Array.isArray(c.allowed_commands)?c.allowed_commands:[]);
+      var extra=(typeof c.allowed_commands==="number")?(" · commandes autorisées : "+c.allowed_commands):"";
+      meta.textContent=(c.type||"")+" · dry_run="+String(!!c.dry_run)+" · "+t("connectorAllowed")+" : "+(allowed.join(", ")||"—")+extra;
+      var acts=document.createElement("div");acts.className="actions";
+      allowed.forEach(function(a){
+        var b=document.createElement("button");b.className="btn ghost";b.textContent=a;
+        b.onclick=function(){inp.value=a;inp.focus();};
+        acts.appendChild(b);
+      });
+      var row=document.createElement("div");row.className="runrow";
+      var inp=document.createElement("input");inp.type="text";inp.placeholder=t("connectorAction");inp.value=allowed[0]||"";
+      var run=document.createElement("button");run.className="btn primary";run.textContent=t("connectorRun");
+      var pre=document.createElement("pre");pre.className="hidden";
+      run.onclick=function(){runConnector(c.name,inp.value,pre,run);};
+      row.appendChild(inp);row.appendChild(run);
+      d.appendChild(h);d.appendChild(meta);
+      if(allowed.length)d.appendChild(acts);
+      d.appendChild(row);d.appendChild(pre);box.appendChild(d);
+    });
+  }).catch(function(e){toast(e.message,true);});
+}
+function runConnector(name,action,pre,btn){
+  if(!String(action||"").trim()){toast(t("connectorAction"),true);return;}
+  btn.disabled=true;pre.classList.remove("hidden");pre.textContent=t("typing");
+  api("/connectors/"+encodeURIComponent(name)+"/run",{method:"POST",body:JSON.stringify({action:String(action).trim(),dry_run:true})}).then(function(res){
+    pre.textContent=JSON.stringify(res,null,1);
+  }).catch(function(e){pre.textContent=t("error")+": "+e.message;}).then(function(){btn.disabled=false;});
+}
+function saveIntegrations(){
+  var updates={};
+  document.querySelectorAll("#integrationsList input[data-key]").forEach(function(inp){
+    if(inp.value.trim()){updates[inp.getAttribute("data-key")]=inp.value.trim();}
+  });
+  document.querySelectorAll("#integrationsList input[data-clear]").forEach(function(cb){
+    if(cb.checked){updates[cb.getAttribute("data-clear")]=null;}
+  });
+  if(!Object.keys(updates).length){toast(t("save")+" : aucune modification");return;}
+  api("/integrations",{method:"POST",body:JSON.stringify({updates:updates})}).then(function(res){
+    toast(t("saved")+(res.note?(" — "+res.note):""));
+    loadIntegrations();
+  }).catch(function(e){toast(e.message,true);});
+}
+function missionLabel(status){
+  return t(status==="active"?"missionWorking":status==="paused"?"missionPaused":status==="done"?"missionDone":status==="needs_input"?"missionNeedsInput":"missionBlocked");
+}
+function missionButton(label,fn,cls){
+  var b=document.createElement("button");b.className="btn "+(cls||"ghost");b.textContent=label;b.onclick=fn;return b;
+}
+function missionAction(id,action){
+  api("/autonomy/missions/"+encodeURIComponent(id)+"/"+action,{method:"POST"}).then(function(){loadMissions();}).catch(function(e){toast(e.message,true);});
+}
+function missionDetails(run){
+  var wrap=document.createElement('div');
+  var btn=missionButton(t('missionDetails'),function(){}, 'ghost');
+  var panel=document.createElement('div');panel.className='mission-output';panel.hidden=true;
+  btn.onclick=function(){
+    if(panel.dataset.loaded==='1'){panel.hidden=!panel.hidden;return;}
+    panel.hidden=false;panel.textContent=t('typing');
+    api('/autonomy/missions/'+encodeURIComponent(run.id)).then(function(res){
+      panel.innerHTML='';
+      var ev=(res.run||{}).last_eval||{};
+      (ev.checks||[]).forEach(function(c){
+        var line=document.createElement('div');line.textContent=(c.ok?'OK ':'KO ')+(c.name||'')+(c.detail?' — '+c.detail:'');panel.appendChild(line);
+      });
+      var arts=res.artifacts||[];
+      if(arts.length){
+        var title=document.createElement('div');title.textContent=t('artifacts')+':';panel.appendChild(title);
+        arts.forEach(function(a){
+          var link=document.createElement('a');link.href='/files/download?path='+encodeURIComponent(a.path||'');link.target='_blank';link.textContent=(a.path||'').split(/[\\/]/).pop()||a.id;
+          var row=document.createElement('div');row.appendChild(link);panel.appendChild(row);
+        });
+      }
+      var done=((res.state||{}).completed||[]);var last=done[done.length-1];
+      if(last&&last.output){var pre=document.createElement('pre');pre.textContent=String(last.output).slice(0,1800);panel.appendChild(pre);}
+      panel.dataset.loaded='1';
+    }).catch(function(e){panel.textContent=e.message;});
+  };
+  wrap.appendChild(btn);wrap.appendChild(panel);return wrap;
+}
+function renderMissions(runs){
+  var box=$("missionList");box.innerHTML="";
+  $("missionCount").textContent=runs.length?runs.length+" mission(s)":"";
+  if(!runs.length){box.innerHTML='<div class="note">'+esc(t("missionEmpty"))+'</div>';return;}
+  runs.forEach(function(run){
+    var card=document.createElement("div");card.className="mission-card mission-"+run.status;
+    var total=Math.max(1,(run.completed||0)+(run.remaining||0));
+    var pct=Math.round((run.completed||0)*100/total);
+    var head=document.createElement("div");head.className="mission-head";
+    var title=document.createElement("h4");title.textContent=run.objective||run.id;
+    var pill=document.createElement("span");pill.className="pill";pill.textContent=missionLabel(run.status);
+    head.appendChild(title);head.appendChild(pill);card.appendChild(head);
+    var meta=document.createElement("div");meta.className="mission-meta";
+    meta.textContent="cycle "+(run.cycle||0)+"/"+(run.max_cycles||0)+" · "+(run.completed||0)+" étape(s) · "+(run.remaining||0)+" restante(s) · "+(run.replans||0)+" replanification(s)";
+    card.appendChild(meta);
+    var bar=document.createElement("div");bar.className="mission-bar";var fill=document.createElement("span");fill.style.width=pct+"%";bar.appendChild(fill);card.appendChild(bar);
+    if(run.blocked_reason){var br=document.createElement("div");br.className="mission-meta";br.textContent="Blocage : "+run.blocked_reason;card.appendChild(br);}
+    if(run.last_eval&&run.last_eval.defects&&run.last_eval.defects.length){var de=document.createElement("div");de.className="mission-meta";de.textContent="Défauts : "+run.last_eval.defects.join(" ; ");card.appendChild(de);}
+    var acts=document.createElement("div");acts.className="mission-actions";
+    acts.appendChild(missionButton("Cycle","", "primary"));acts.lastChild.onclick=function(){missionAction(run.id,"tick");};
+    if(run.status==="active"){acts.appendChild(missionButton("Pause",function(){missionAction(run.id,"pause");}));}
+    if(run.status==="paused"||run.status==="blocked"){acts.appendChild(missionButton(t("resume"),function(){missionAction(run.id,"resume");}));}
+    if(run.status!=="done"&&run.status!=="cancelled"){acts.appendChild(missionButton(t("cancel"),function(){missionAction(run.id,"cancel");},"danger"));}
+    card.appendChild(acts);
+    card.appendChild(missionDetails(run));
+    if(run.question){var q=document.createElement("div");q.className="mission-output";q.textContent=run.question;card.appendChild(q);}
+    box.appendChild(card);
+  });
+}
+function loadMissions(){
+  api("/autonomy/missions?limit=50").then(function(res){
+    var runs=res.runs||[]
+    renderMissions(runs);
+  }).catch(function(e){$("missionNote").textContent=e.message;});
+  api("/autonomy/skills").then(function(res){
+    var box=$("skillList");box.innerHTML="";var skills=res.skills||[];
+    $("skillCount").textContent=skills.length?skills.length+" compétence(s)":"";
+    skills.slice(0,12).forEach(function(s){
+      var d=document.createElement("div");d.className="card";
+      d.innerHTML="<b>"+esc(s.name)+"</b><div class='muted'>"+esc(s.maturity)+" · succès "+esc(s.success_count)+" · "+esc(s.objective||"")+"</div>";
+      box.appendChild(d);
+    });
+  }).catch(function(){});
+  loadVideoTemplates();
+}
+function createMission(){
+  var objective=$("missionObjective").value.trim();if(!objective){toast(t("missionObjective"),true);return;}
+  var acceptance=$("missionAcceptance").value.split(";").map(function(x){return x.trim();}).filter(Boolean);
+  $("missionNote").textContent=t("typing");
+  api("/autonomy/missions",{method:"POST",body:JSON.stringify({objective:objective,acceptance:acceptance,max_hours:parseFloat($("missionHours").value||"24"),start:false})}).then(function(res){
+    if(!res.ok)throw new Error(res.error||t("error"));
+    var id=(res.run||{}).id;
+    $("missionObjective").value="";$("missionAcceptance").value="";$("missionNote").textContent="";
+    loadMissions();
+    if(id){api("/autonomy/missions/"+encodeURIComponent(id)+"/tick",{method:"POST",body:"{}"}).then(loadMissions).catch(function(e){$("missionNote").textContent=e.message;});}
+  }).catch(function(e){$("missionNote").textContent=e.message;});
+}
+function updateVideoTemplateNote(){
+  var select=$("videoTemplate"),note=$("videoTemplateNote");if(!select||!note)return;
+  var id=select.value;
+  if(!id){note.textContent=t("videoTemplateAutoHint");return;}
+  var item=VIDEO_TEMPLATES.find(function(x){return String(x.id||x.name||"")===id;});
+  if(!item){note.textContent=t("videoTemplateNoInfo");return;}
+  var parts=[];
+  if(item.purpose)parts.push(item.purpose);
+  if(Array.isArray(item.features)&&item.features.length)parts.push(item.features.slice(0,3).join(" · "));
+  note.textContent=parts.join(" — ")||t("videoTemplateNoInfo");
+}
+function loadVideoTemplates(){
+  var select=$("videoTemplate");if(!select)return;
+  if(VIDEO_TEMPLATES_LOADED){updateVideoTemplateNote();return;}
+  var note=$("videoTemplateNote");if(note)note.textContent=t("videoTemplateLoading");
+  api("/video/api/templates").then(function(res){
+    VIDEO_TEMPLATES=Array.isArray(res.templates)?res.templates:[];
+    select.innerHTML="";
+    var auto=document.createElement("option");auto.value="";auto.setAttribute("data-i18n","videoAutoTemplate");auto.textContent=t("videoAutoTemplate");select.appendChild(auto);
+    VIDEO_TEMPLATES.forEach(function(item){
+      var option=document.createElement("option");option.value=String(item.id||item.name||"");option.textContent=String(item.name||item.id||t("videoTemplateNoInfo"));select.appendChild(option);
+    });
+    VIDEO_TEMPLATES_LOADED=true;updateVideoTemplateNote();
+  }).catch(function(e){
+    if(note)note.textContent=t("videoTemplateAutoHint");
+  });
+}
+function openVideoCreator(){
+  switchView("missions");
+  // Ne jamais laisser une erreur réseau d'une tentative précédente polluer
+  // une nouvelle production après reconnexion de la gateway.
+  var note=$("videoNote");if(note)note.textContent="";
+  loadMissions();
+  window.setTimeout(function(){
+    var subject=$("videoSubject");
+    if(subject){subject.focus();subject.scrollIntoView({behavior:"smooth",block:"center"});}
+  },80);
+}
+function videoError(error){
+  var message=String((error&&error.message)||error||"");
+  if(/fetch failed|failed to fetch|networkerror|network error/i.test(message)){
+    return "Connexion interrompue avec la gateway ou le studio vidéo. Actualisez puis relancez la production.";
+  }
+  return message||t("error");
+}
+function videoRecipeFor(language,aspect,duration){
+  if(aspect==="9:16")return {id:"tiktok_reel",min:15,max:60};
+  if(language==="en")return {id:"ai_tools_documentary",min:60,max:600};
+  // Le mini-documentaire multilingue commence à 180 s. Pour une durée
+  // horizontale plus courte, la recette explicative est la seule compatible.
+  return duration>=180?{id:"mini_documentaire",min:180,max:600}:{id:"explicatif",min:60,max:180};
+}
+function videoDurationNotice(requested,actual){
+  if(requested===actual)return "";
+  if(state.lang==="en")return "Duration adjusted to "+actual+" seconds for this format.";
+  if(state.lang==="ar")return "تم ضبط المدة إلى "+actual+" ثانية حسب هذا التنسيق.";
+  return "Durée ajustée à "+actual+" secondes pour ce format.";
+}
+function finishVideoUi(button){
+  button.disabled=false;button.removeAttribute("aria-busy");
+}
+function showVideoResult(result,note){
+  var video=(result||{}).rendered||{};
+  var output=(result||{}).output||"";
+  note.innerHTML="";
+  if(output){
+    var link=document.createElement("a");link.href="/files/download?path="+encodeURIComponent(output);link.target="_blank";link.rel="noopener";link.textContent=t("videoReady");note.appendChild(link);
+  }
+  var parts=[];
+  if(video.duration)parts.push(Number(video.duration).toFixed(1)+" s");
+  if(video.width&&video.height)parts.push(video.width+"×"+video.height);
+  if(parts.length){var meta=document.createElement("span");meta.textContent=" · "+parts.join(" · ");note.appendChild(meta);}
+  if(!output)note.textContent=t("error");
+}
+function pollVideoRecipe(jobId,note,button){
+  api("/video/api/recipes/"+encodeURIComponent(jobId)).then(function(snapshot){
+    var job=snapshot.job||{};
+    var status=String(job.status||"");
+    if(status==="done"){
+      showVideoResult(job.result||{},note);finishVideoUi(button);return;
+    }
+    if(status==="error"||status==="cancelled"){
+      note.textContent=String(job.error||status);finishVideoUi(button);return;
+    }
+    var progress=job.progress;
+    var label=job.message||t("videoCreating");
+    if(typeof progress==="number")label+=" · "+Math.round(progress*100)+"%";
+    note.textContent=label;
+    window.setTimeout(function(){pollVideoRecipe(jobId,note,button);},2500);
+  }).catch(function(e){note.textContent=videoError(e);finishVideoUi(button);});
+}
+function produceVideo(){
+  var subject=$("videoSubject").value.trim();
+  var brief=$("videoBrief").value.trim();
+  if(!subject){toast(t("videoSubject"),true);$("videoSubject").focus();return;}
+  var requestedDuration=Math.max(15,Math.min(600,parseInt($("videoDuration").value||"60",10)||60));
+  var language=$("videoLanguage").value||"en";
+  var aspect=$("videoFormat").value==="vertical"?"9:16":"16:9";
+  var mediaMode=$("videoMedia").value||"auto";
+  var recipe=videoRecipeFor(language,aspect,requestedDuration);
+  var duration=Math.max(recipe.min,Math.min(recipe.max,requestedDuration));
+  $("videoDuration").value=String(duration);
+  var notice=videoDurationNotice(requestedDuration,duration);
+  var payload={topic:subject,brief:brief,recette:recipe.id,template:$("videoTemplate").value||"",language:language,aspect:aspect,target_seconds:duration,media_mode:mediaMode,render:true};
+  var note=$("videoNote"),button=$("videoStart");
+  note.textContent=(notice?notice+" · ":"")+t("videoCreating");button.disabled=true;button.setAttribute("aria-busy","true");
+  api("/video/api/recipes/run",{method:"POST",body:JSON.stringify(payload)}).then(function(res){
+    var jobId=String(res.job_id||"");
+    if(!jobId)throw new Error(res.error||t("error"));
+    note.textContent=(notice?notice+" · ":"")+t("videoCreating")+" · job "+jobId;
+    pollVideoRecipe(jobId,note,button);
+  }).catch(function(e){note.textContent=videoError(e);finishVideoUi(button);});
+}
+function loadPilot(){
+  $("pilotUpdated").textContent="Chargement…";
+  Promise.all([
+    api("/pilot/status").catch(function(e){return {error:e.message};}),
+    api("/rag/status").catch(function(e){return {error:e.message};}),
+    api("/llm").catch(function(e){return {error:e.message};}),
+    api("/connectors").catch(function(e){return {error:e.message};}),
+    api("/agent/journal?limit=12").catch(function(e){return {error:e.message};}),
+    api("/agent/state").catch(function(e){return {error:e.message};})
+  ]).then(function(r){
+    var st=r[0],rag=r[1],llm=r[2],conn=r[3],journal=r[4],agent=r[5];
+    var box=$("pilotServices");box.innerHTML="";
+    if(st.error){box.innerHTML="<div class=note>"+esc(st.error)+"</div>";}
+    else{(st.services||[]).forEach(function(s){
+      var d=document.createElement("div");d.className="svc-row";
+      d.innerHTML='<span class="dot '+(s.healthy?"up":"down")+'"></span><span class="nm">'+esc(s.display)+" <span class=pid>"+(s.port?":"+s.port:"")+"</span></span><span class=pid>"+(s.pid?("PID "+s.pid):"—")+"</span>";
+      box.appendChild(d);
+    });}
+    $("pilotVault").textContent=st.secrets_count>=0?(st.secrets_count+" secrets dans le coffre local (valeurs non exposées)"):"coffre indisponible";
+    if(rag.error){$("pilotRag").textContent=rag.error;}else{
+      var hb=rag.heartbeat||{};
+      $("pilotRag").innerHTML="<div class=svc-row><span class=nm>Documents</span><b>"+(rag.documents||0)+"</b></div>"+
+        "<div class=svc-row><span class=nm>Chunks / vectorisés</span><b>"+(rag.chunks||0)+" / "+(rag.embedded||0)+"</b></div>"+
+        "<div class=svc-row><span class=nm>Embeddings</span><b>"+esc(rag.embedding_status||hb.embedding_status||"inconnu")+"</b></div>"+
+        "<div class=svc-row><span class=nm>Dernier scan</span><b>"+esc(hb.last_scan||"—")+"</b></div>"+
+        "<div class=svc-row><span class=nm>Heartbeat</span><b>"+esc(hb.ts||"—")+"</b></div>";
+    }
+    $("pilotLlm").textContent=llm.error?llm.error:JSON.stringify(llm,null,1).slice(0,2200);
+    $("pilotConn").textContent=conn.error?conn.error:JSON.stringify((conn.connectors||[]).map(function(c){return {name:c.name,kind:c.kind,enabled:c.enabled};}),null,1).slice(0,1800);
+    $("pilotJournal").textContent=journal.error?journal.error:((journal.events||[]).map(function(e){return (e.ts||"")+" · "+e.app+"/"+e.tool+" · "+e.status;}).join("\n")||"Aucun événement.");
+    var stt=agent.error?agent.error:(agent.state||agent.status||JSON.stringify(agent));
+    $("pilotState").textContent="Agent : "+(typeof stt==="string"?stt:JSON.stringify(stt)).slice(0,180);
+    $("pilotUpdated").textContent="Actualisé "+new Date().toLocaleTimeString();
+  }).catch(function(e){$("pilotUpdated").textContent=e.message;});
+}
+function loadACOS(){
+  $("viewTitle").textContent=t("acos");
+  Promise.all([
+    api("/acos/status").catch(function(e){return {error:e.message};}),
+    api("/acos/modules").catch(function(e){return {error:e.message};}),
+    api("/world/status").catch(function(e){return {error:e.message};}),
+    api("/cogmem/stats").catch(function(e){return {error:e.message};}),
+    api("/skills/stats").catch(function(e){return {error:e.message};}),
+    api("/recovery/stats").catch(function(e){return {error:e.message};}),
+    api("/quality/stats").catch(function(e){return {error:e.message};}),
+    api("/permissions/pending").catch(function(e){return {error:e.message};}),
+    api("/initiative/stats").catch(function(e){return {error:e.message};}),
+    api("/team/stats").catch(function(e){return {error:e.message};}),
+  ]).then(function(r){
+    var ac=r[0],mod=r[1],w=r[2],mem=r[3],sk=r[4],re=r[5],qu=r[6],pe=r[7],in_i=r[8],tm=r[9];
+    // Update ACOS status
+    var acosDiv=$("acosStatus");
+    acosDiv.innerHTML="";
+    if(ac.ok){
+      acosDiv.innerHTML='<h3>ACOS ' + esc(ac.name||"") + '</h3>' +
+        '<p>Uptime: ' + (ac.uptime_seconds||0) + 's</p>' +
+        '<p>Modules: ' + esc(Object.keys((ac.report||{}).modules||{}).join(", ")) + '</p>' +
+        '<p>Pending approvals: ' + (ac.pending_approvals||0) + '</p>' +
+        '<p>Open initiatives: ' + (ac.open_initiatives||0) + '</p>';
+    } else {
+      acosDiv.innerHTML="<div class=note>" + esc(ac.error||t("error")) + "</div>";
+    }
+    // Update modules status
+    var modDiv=$("acosModules");
+    modDiv.innerHTML="";
+    if(mod.ok && mod.report){
+      (mod.report.modules||[]).forEach(function(m){
+        var ok=m.loaded?"<span class=dot up></span>":"<span class=dot down></span>";
+        modDiv.innerHTML+='<div>' + ok + ' ' + esc(m.description) + ' (' + esc(m.error||"") + ')</div>';
+      });
+    }
+    // Update world
+    var wDiv=$("acosWorld");
+    wDiv.innerHTML="";
+    if(w.ok && w.report){
+      wDiv.innerHTML='<p>Entities: ' + (w.report.counts||{}).total + '</p>';
+    }
+    // Update memory
+    var mDiv=$("acosMemory");
+    mDiv.innerHTML="";
+    if(mem.ok && mem.report){
+      mDiv.innerHTML='<p>Active: ' + (mem.report.active||0) + '</p><p>Vectors: ' + (mem.report.vectors||0) + '</p>';
+    }
+    // Update skills
+    var sDiv=$("acosSkills");
+    sDiv.innerHTML=""
+    if(sk.ok && sk.report){
+      sDiv.innerHTML='<p>Total: ' + (sk.report.total||0) + '</p><p>Usable: ' + (sk.report.usable||0) + '</p>';
+    }
+    // Update recovery
+    var rDiv=$("acosRecovery");
+    rDiv.innerHTML=""
+    if(re.ok && re.report){
+      rDiv.innerHTML='<p>Cases: ' + (re.report.cases||0) + '</p><p>Resolved: ' + (re.report.resolved||0) + '</p>';
+    }
+    // Update quality
+    var qDiv=$("acosQuality");
+    qDiv.innerHTML=""
+    if(qu.ok && qu.report){
+      qDiv.innerHTML='<p>Runs: ' + (qu.report.runs||0) + '</p><p>Verdicts: ' + Object.keys(qu.report.by_verdict||{}).join(", ") + '</p>';
+    }
+    // Update permissions
+    var pDiv=$("acosPermissions");
+    pDiv.innerHTML=""
+    if(pe.ok && pe.report){
+      pDiv.innerHTML='<p>Pending: ' + (pe.report.pending||0) + '</p>';
+    }
+    // Update initiatives
+    var iDiv=$("acosInitiatives");
+    iDiv.innerHTML=""
+    if(in_i.ok && in_i.report){
+      in_i.report.items ? in_i.report.items.forEach(function(it){iDiv.innerHTML+='<div>' + esc(it.status||"") + ': ' + esc((it.objective||"").substring(0,30)) + '</div>';}) : '';
+      iDiv.innerHTML+='<p>Open: ' + (in_i.report.by_status||{}).open + '</p>';
+    }
+    // Update team
+    var tDiv=$("acosTeam");
+    tDiv.innerHTML=""
+    if(tm.ok && tm.report){
+      tDiv.innerHTML='<p>Runs: ' + (tm.report.runs||0) + '</p><p>Done: ' + (tm.report.done||0) + '</p>';
+    }
+  }).catch(function(e){$("acosStatus").innerHTML="<div class=note>Erreur chargement ACOS: " + esc(e.message) + "</div>";});
+}
+function ragSearch(){
+  var q=$("ragQ").value.trim();if(!q){toast("Saisissez une requête",true);return;}
+  $("ragResults").textContent="Recherche…";
+  api("/rag/search?q="+encodeURIComponent(q)+"&limit=6").then(function(res){
+    var box=$("ragResults");box.innerHTML="";
+    (res.results||[]).forEach(function(hit){
+      var d=document.createElement("div");d.className="rag-hit";
+      d.innerHTML="<b>"+esc(hit.path||hit.source||"")+"</b>"+esc((hit.text||"").slice(0,260));
+      box.appendChild(d);
+    });
+    if(!res.results||!res.results.length){box.textContent="Aucun résultat.";}
+  }).catch(function(e){$("ragResults").textContent=e.message;});
+}
+function pilotStop(){
+  if(!confirm("Arrêt d'urgence : arrêter l'agent et les jobs en cours ?"))return;
+  api("/agent/stop",{method:"POST"}).then(function(){toast("Arrêt demandé");loadPilot();}).catch(function(e){toast(e.message,true);});
+}
+function pilotResume(){
+  api("/agent/resume",{method:"POST"}).then(function(){toast("Reprise demandée");loadPilot();}).catch(function(e){toast(e.message,true);});
+}
+function toggleMenu(open){
+  $("app").classList.toggle("show-menu",open);
+  $("menuToggle").setAttribute("aria-expanded",String(open));
+  $("railBackdrop").classList.toggle("hidden",!open);
+}
+const narrowPanel=window.matchMedia("(max-width: 1090px)");
+function isRunPanelOpen(){
+  const view=$("view-chat");
+  return narrowPanel.matches?view.classList.contains("show-run"):!view.classList.contains("close-run");
+}
+function setRunPanel(open){
+  const view=$("view-chat");
+  view.classList.toggle("show-run",narrowPanel.matches&&open);
+  view.classList.toggle("close-run",!narrowPanel.matches&&!open);
+  $("runPanelBtn").setAttribute("aria-expanded",String(open));
+}
+function switchView(name,load=true){
+  state.view=name;
+  document.querySelectorAll(".view").forEach(view=>view.classList.toggle("active",view.id==="view-"+name));
+  document.querySelectorAll(".nav button").forEach(button=>{
+    const active=button.dataset.view===name;
+    button.classList.toggle("active",active);
+    if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+  });
+  const titles={chat:"navChat",history:"navHistory",caps:"navCaps",missions:"navMissions",integrations:"navIntegrations",pilot:"Pilotage",world:"Miniverse",acos:"ACOS"};
+  $("viewTitle").textContent=t(titles[name]||"navChat");
+  $("runPanelBtn").classList.toggle("hidden",name!=="chat");
+  $("topSub").classList.toggle("hidden",name!=="chat");
+  toggleMenu(false);
+  const world=$("worldFrame");
+  if(name==="world"){
+    const source="/miniverse?embed=1&lang="+encodeURIComponent(state.lang);
+    if(world.getAttribute("src")!==source)world.src=source;
+  }else if(world.hasAttribute("src"))world.removeAttribute("src");
+  if(!load)return;
+  if(name==="history")loadHistory();
+  if(name==="caps"){renderCapsStats();loadCapsAll();}
+  if(name==="missions")loadMissions();
+  if(name==="integrations"){loadIntegrations();loadConnectors();}
+  if(name==="pilot")loadPilot();
+  if(name==="acos")loadACOS();
+}
+async function loadHealth(){
+  try{
+    const response=await api("/chef/health");
+    $("railFoot").replaceChildren(...Object.entries(response.services||{}).map(([name,status])=>{
+      const row=element("div","service");
+      const left=element("span","");left.append(element("span","dot "+(status==="up"?"up":"down")),document.createTextNode(name));
+      row.append(left,element("span","",status));return row;
+    }));
+    $("connectionText").textContent=t("connected");
+    $("connectionDot").className="dot up";
+  }catch(error){
+    $("connectionText").textContent=t("disconnected");
+    $("connectionDot").className="dot down";
+  }
+}
+async function runAction(action,button){
+  if(!state.currentId||button.disabled)return;
+  const selected=state.chat,id=state.currentId;
+  button.disabled=true;
+  try{
+    const response=await api("/chef/jobs/"+encodeURIComponent(id)+"/"+action,{method:"POST"});
+    if(!response.ok)throw new Error(response.error||t("error"));
+    if(selected===state.chat&&id===state.currentId)watchRun(id);
+    loadHistory();
+  }catch(error){toast(error.message,true);}
+  finally{button.disabled=false;}
+}
+async function openWorkflowId(id){
+  if(!/^wf_[a-f0-9]{12}$/i.test(id))return;
+  try{
+    const workflow=await api("/chef/jobs/"+encodeURIComponent(id)+"?answer=0");
+    openWorkflow(workflow);
+  }catch(error){toast(error.message,true);}
+}
+$("langSelect").onchange=function(){state.lang=this.value;applyLang();loadHealth();renderAgentContext(state.agentContext);};
+$("sendBtn").onclick=send;
+$("prompt").addEventListener("input",function(){state.chat.draft=this.value;scheduleWorkspaceSave();});
+$("prompt").addEventListener("keydown",function(e){
+  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send();}
+});
+$("sendMode").onchange=function(){state.chat.mode=this.value;persistWorkspace();};
+$("fileInput").onchange=function(){uploadFiles(this.files);this.value="";};
+$("newChat").onclick=()=>{selectChat(blankChat());switchView("chat");setRunPanel(!narrowPanel.matches);$("prompt").focus();};
+$("histSearch").oninput=renderHistory;
+$("cancelBtn").onclick=function(){runAction("cancel",this);};
+$("resumeBtn").onclick=function(){runAction("resume",this);};
+$("launchBtn").onclick=function(){runAction("launch",this);};
+$("runPanelBtn").onclick=()=>setRunPanel(!isRunPanelOpen());
+$("panelClose").onclick=()=>{setRunPanel(false);$("runPanelBtn").focus();};
+narrowPanel.addEventListener("change",()=>setRunPanel(!narrowPanel.matches));
+$("menuToggle").onclick=()=>toggleMenu($("menuToggle").getAttribute("aria-expanded")==="false");
+$("railBackdrop").onclick=()=>toggleMenu(false);
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape"||$("artifactDialog").open)return;
+  if($("app").classList.contains("show-menu")){toggleMenu(false);$("menuToggle").focus();}
+  else if(narrowPanel.matches&&isRunPanelOpen()){setRunPanel(false);$("runPanelBtn").focus();}
+});
+window.addEventListener("message",event=>{
+  if(event.origin!==location.origin||event.source!==$("worldFrame").contentWindow)return;
+  if(event.data&&event.data.type==="pilot.miniverse.workflow")openWorkflowId(event.data.id);
+});
+$("panelNav").querySelectorAll("[data-pane]").forEach(button=>button.onclick=()=>selectPane(button.dataset.pane));
+document.querySelectorAll("[data-open-world]").forEach(button=>button.onclick=()=>switchView("world"));
+$('videoCreatorBtn').onclick=openVideoCreator;
+$("starterGrid").querySelectorAll("[data-starter]").forEach(button=>button.onclick=()=>{
+  if(button.dataset.starter==="video"){
+    openVideoCreator();
+    return;
+  }
+  const text=(STARTERS[state.lang]||STARTERS.fr)[button.dataset.starter];
+  const prompt=$("prompt");
+  if(prompt.value.trim())prompt.value+="\n"+text;else prompt.value=text;
+  state.chat.draft=prompt.value;persistWorkspace();prompt.focus();
+});
+$("closeArtifact").onclick=()=>$("artifactDialog").close();
+$("artifactDialog").addEventListener("close",()=>$("artifactPreview").replaceChildren());
+$("refreshBtn").onclick=()=>{
+  loadHealth();loadHistory();loadAgentContext();
+  if(state.currentId)watchRun(state.currentId);
+  if(state.view==="missions")loadMissions();
+  if(state.view==="pilot")loadPilot();
+  if(state.view==="world")$("worldFrame").src=$("worldFrame").getAttribute("src");
+};
+$("eventFilter").onchange=renderEvents;
+$("livePlan").onclick=()=>{selectPane("plan");setRunPanel(true);$("runPanel").querySelector(".panel-nav button").focus();};
+$("liveActivity").onclick=()=>{selectPane("activity");setRunPanel(true);$("eventFilter").focus();};
+$("capBtn").onclick=searchCaps;
+$("capSearch").addEventListener("input",function(){clearTimeout(capSearchTimer);capSearchTimer=setTimeout(searchCaps,250);});
+$("capSearch").addEventListener("keydown",function(e){if(e.key==="Enter")searchCaps();});
+$("saveIntegrations").onclick=saveIntegrations;
+$("missionStart").onclick=createMission;
+$("missionRefresh").onclick=loadMissions;
+$("videoStart").onclick=produceVideo;
+$("pilotRefresh").onclick=loadPilot;
+$("pilotStop").onclick=pilotStop;
+$("pilotResume").onclick=pilotResume;
+$("ragSearch").onclick=ragSearch;
+$("c2aTest").onclick=function(){
+  var b=$("c2aTest"),s=$("c2aState");b.disabled=true;s.textContent="test en cours…";
+  api("/chat2api/test").then(function(r){
+    s.textContent="OK · "+(r.fournisseur||"chat2api")+" · "+(r.secondes||"?")+"s · «"+(r.texte||"").slice(0,40)+"»";
+    toast("Chat2API connecté et utilisable");
+  }).catch(function(e){s.textContent="ÉCHEC · "+e.message;toast("Chat2API : "+e.message,true);})
+    .then(function(){b.disabled=false;});
+};
+$("ragQ").addEventListener("keydown",function(e){if(e.key==="Enter")ragSearch();});
+document.querySelectorAll(".nav button").forEach(function(b){b.onclick=function(){switchView(b.getAttribute("data-view"));};});
+var dz=$("dropZone");
+["dragenter","dragover"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.style.borderColor="var(--accent)";});});
+["dragleave","drop"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.style.borderColor="";});});
+dz.addEventListener("drop",function(e){if(e.dataTransfer&&e.dataTransfer.files)uploadFiles(e.dataTransfer.files);});
+function resumePortalConnection(){
+  if(document.hidden||navigator.onLine===false)return;
+  loadHealth();loadAgentContext();
+  if(state.currentId)watchRun(state.currentId);
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){persistWorkspace();stopWatching();clearInterval(state.clock);}
+  else resumePortalConnection();
+});
+window.addEventListener("offline",function(){
+  stopWatching();state.transport="offline";renderLive();
+  $("connectionText").textContent=t("disconnected");$("connectionDot").className="dot down";
+});
+window.addEventListener("online",resumePortalConnection);
+window.addEventListener("pagehide",function(){persistWorkspace();stopWatching();});
+window.addEventListener("pageshow",function(event){if(event.persisted)resumePortalConnection();});
+selectChat(restoreWorkspace());
+applyLang();
+setRunPanel(!narrowPanel.matches);
+loadHealth();
+startAgentContext();
+const workflowFromWorld=new URLSearchParams(location.search).get("workflow");
+if(workflowFromWorld){
+  history.replaceState(null,"",location.pathname);
+  openWorkflowId(workflowFromWorld);
+}
+})();
+</script>
+</body>
+</html>

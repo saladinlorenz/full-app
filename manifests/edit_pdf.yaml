@@ -1,0 +1,25 @@
+# PDFSurgeon : extraction, OCR, édition, fusion
+id: edit_pdf
+name: edit pdf
+type: http
+enabled: true
+config_key: edit pdf
+port: 5100
+description: Extraction, OCR, remplacement de texte, fusion et export PDF.
+work_dir: edit pdf/pdfsurgeon
+command:
+  argv: ["{python}", "app.py"]
+  env:
+    PS_PORT: "{port}"
+    LLM_BASE_URL: "{gateway}"
+health:
+  endpoint: http://127.0.0.1:5100/api/health
+  timeout_seconds: 5
+lifecycle:
+  order: 12
+  wave: 2
+  timeout_s: 120
+capacities:
+  - name: pdf_extract_text
+  - name: pdf_ocr
+  - name: pdf_replace_text

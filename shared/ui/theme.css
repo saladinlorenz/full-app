@@ -1,0 +1,116 @@
+/* =====================================================================
+   theme.css — feuille de style PARTAGÉE du système LLM Pilot (étape 3).
+
+   Source unique des tokens : design system de pc_app (Local Chat),
+   déjà copié dans coderr. Thème sombre par défaut, variante claire via
+   [data-theme="light"] (identique à pc_app/coderr).
+
+   Appliquée par :
+     - portal/index.html            (via gateway http://127.0.0.1:8000/theme/theme.css)
+     - pc_app/static/index.html     (mêmes valeurs que son style.css : no-op)
+     - coderr/local-dev-agent/web/index.html (mêmes valeurs : no-op)
+     - edit pdf/pdfsurgeon/static/index.html (section compatibilité plus bas)
+     - youtube_clipper/web/src/index.css     (mêmes valeurs en variables CSS)
+
+   Chaque app conserve sa COULEUR D'ACCENT locale (variante d'accent) :
+   elle peut redéfinir --accent/--accent-strong APRÈS ce fichier sans
+   rien casser. Par défaut : turquoise pc_app.
+
+   Cette feuille ne contient QUE des variables (tokens) : aucune règle
+   de mise en page, donc aucun changement de comportement visuel des
+   composants existants.
+   ===================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* --- fonds et surfaces (bleu-nuit pc_app) --- */
+  --bg: #080c13;
+  --bg-soft: #0c111b;
+  --surface: #111827;
+  --surface-2: #172033;
+  --surface-3: #1f2a41;
+  --surface-4: #26334e;
+
+  /* --- bordures --- */
+  --border: rgba(148, 163, 184, 0.13);
+  --border-strong: rgba(148, 163, 184, 0.26);
+
+  /* --- textes --- */
+  --text: #e9eef8;
+  --text-2: #a8b4c8;
+  --text-3: #71809a;
+  --muted: var(--text-3);
+  --fg: var(--text);
+
+  /* --- accent par défaut (turquoise Local Chat) --- */
+  --accent: #5eead4;
+  --accent-strong: #2dd4bf;
+  --accent-ink: #04211d;
+  --accent-soft: rgba(94, 234, 212, 0.12);
+  --accent-line: rgba(94, 234, 212, 0.32);
+  --accent-dim: var(--accent-soft);
+
+  --violet: #a78bfa;
+  --violet-soft: rgba(167, 139, 250, 0.13);
+
+  /* --- états --- */
+  --ok: #4ade80;
+  --success: var(--ok);
+  --warn: #fbbf24;
+  --warning: var(--warn);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+
+  /* --- ombres et rayons --- */
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.38);
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.22);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --radius: var(--r-md);
+
+  /* --- polices --- */
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --bg-soft: #eef1f7;
+  --surface: #ffffff;
+  --surface-2: #f2f5fa;
+  --surface-3: #e7ecf4;
+  --surface-4: #dbe3ef;
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.20);
+  --text: #111827;
+  --text-2: #4b5a70;
+  --text-3: #7b8aa1;
+  --accent: #0f766e;
+  --accent-strong: #0d9488;
+  --accent-ink: #f0fdfa;
+  --accent-soft: rgba(13, 148, 136, 0.10);
+  --accent-line: rgba(13, 148, 136, 0.28);
+  --violet: #7c3aed;
+  --violet-soft: rgba(124, 58, 237, 0.09);
+  --ok: #16a34a;
+  --warn: #d97706;
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.09);
+}
+
+/* ------------------------------------------------------------------
+   Compatibilité PDFSurgeon : l'app utilise ses propres noms de
+   variables (--bg2/--bg3/--line/--accent2...). On les mappe sur la
+   palette partagée. Chargée APRÈS son style.css, cette section
+   remplace uniquement les valeurs — aucune règle ne change.
+   ------------------------------------------------------------------ */
+:root {
+  --bg2: var(--bg-soft);
+  --bg3: var(--surface-2);
+  --line: var(--border-strong);
+  --accent2: var(--accent-strong);
+}

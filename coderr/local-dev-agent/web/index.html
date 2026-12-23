@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#080c13" />
+  <title>local-dev-agent — console</title>
+  <script>
+    try {
+      var pref = localStorage.getItem("lda.theme") || "dark";
+      document.documentElement.dataset.theme = pref;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="http://127.0.0.1:8000/theme/theme.css" />
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m4 12 15-7-5 7 5 7-15-7Z"/><path d="M14 12H4"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19Z"/><path d="M12 9v5M12 17.5v.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7Z"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5a6 6 0 0 1-6 6h-3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-apply" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<div class="app" id="app">
+
+  <!-- ============================================================ SIDEBAR -->
+  <aside class="sidebar" aria-label="Navigation">
+    <div class="brand">
+      <div class="brandMark"><svg><use href="#i-spark"/></svg></div>
+      <div class="brandText">
+        <strong>local-dev-agent</strong>
+        <span>console · llama.cpp</span>
+      </div>
+    </div>
+
+    <div class="sectionLabel"><span>Panneaux</span></div>
+    <nav class="sideNav">
+      <button data-panel="models" class="active"><svg><use href="#i-cpu"/></svg><span>Modèles</span></button>
+      <button data-panel="context"><svg><use href="#i-edit"/></svg><span>Contexte</span></button>
+      <button data-panel="files"><svg><use href="#i-folder"/></svg><span>Fichiers</span></button>
+      <button data-panel="tools"><svg><use href="#i-wrench"/></svg><span>Outils</span></button>
+    </nav>
+
+    <div class="sidebarFoot">
+      <div class="engineMini" title="Modèle effectif">
+        <span class="statusDot" id="status-dot"></span>
+        <span class="engineMiniText">
+          <strong id="sideModel">—</strong>
+          <small><span id="status-text">idle</span><span id="role-text"></span></small>
+        </span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ============================================================== MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <button class="iconBtn mobileOnly" id="menuBtn" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+      <div class="modelPicker" id="modelPicker">
+        <button class="modelBtn" id="modelBtn" aria-haspopup="listbox" aria-expanded="false" title="Modèle par défaut">
+          <svg class="cpuIcon"><use href="#i-cpu"/></svg>
+          <span class="modelBtnText">
+            <strong id="topModel">chargement…</strong>
+            <small id="topMeta">modèle par défaut</small>
+          </span>
+          <svg class="chev"><use href="#i-chevron"/></svg>
+        </button>
+        <div class="menu" id="modelMenu" role="listbox" hidden></div>
+      </div>
+
+      <div class="topActions">
+        <span id="active-model-badge" class="badge" title="Modèle effectif"></span>
+        <button class="iconBtn dangerHover" id="stop-btn" data-act="stop" title="Arrêter la tâche en cours">
+          <svg><use href="#i-stop"/></svg>
+        </button>
+        <button class="iconBtn" id="themeBtn" title="Changer de thème">
+          <svg class="iconSun"><use href="#i-sun"/></svg>
+          <svg class="iconMoon"><use href="#i-moon"/></svg>
+        </button>
+        <button class="iconBtn" id="panelBtn" title="Panneau latéral">
+          <svg><use href="#i-panel"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="chat" id="chat-scroll">
+      <div class="welcome" id="welcome">
+        <div class="welcomeTop">
+          <div class="orb"><svg><use href="#i-spark"/></svg></div>
+          <h1>Agent de développement <em>local</em></h1>
+          <p class="welcomeSub">Décris une tâche : l'agent analyse, planifie, modifie les fichiers et relance les tests — tout en local, après confirmation.</p>
+          <div class="welcomeBadges">
+            <span class="badge"><svg><use href="#i-cpu"/></svg> llama.cpp</span>
+            <span class="badge violet"><svg><use href="#i-shield" /></svg> confirmation avant écriture</span>
+            <span class="badge"><svg><use href="#i-folder"/></svg> workspace isolé</span>
+          </div>
+        </div>
+
+        <div class="welcomeSection">
+          <div class="welcomeLabel">Essaie</div>
+          <div class="promptGrid">
+            <button class="promptCard" data-fill="Analyse le projet et résume son architecture"><svg><use href="#i-search"/></svg> Analyser le projet</button>
+            <button class="promptCard" data-fill="Corrige les erreurs des tests et relance pytest"><svg><use href="#i-flask"/></svg> Corriger les tests</button>
+            <button class="promptCard warn" data-fill="Crée un script hello.py qui affiche bonjour"><svg><use href="#i-plus"/></svg> Créer un fichier</button>
+            <button class="promptCard violet" data-fill="Planifie l'ajout d'une API REST minimale"><svg><use href="#i-list"/></svg> Planifier une tâche</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="messages" id="chat" aria-live="polite"></div>
+    </section>
+
+    <div id="confirm-bar" class="hidden">
+      <svg class="confirmIcon"><use href="#i-alert"/></svg>
+      <div id="confirm-text"></div>
+      <div class="confirm-actions">
+        <button id="accept" class="btn okBtn" type="button"><svg><use href="#i-check"/></svg> Accepter</button>
+        <button id="refuse" class="btn danger" type="button"><svg><use href="#i-x"/></svg> Refuser</button>
+      </div>
+    </div>
+
+    <div class="composerWrap">
+      <form id="composer" class="composer">
+        <input id="input" type="text" placeholder="Décris une tâche pour l'agent…" autocomplete="off" />
+        <div class="composerBar">
+          <label class="chipSelect" title="Rôle de l'agent">
+            <svg><use href="#i-user"/></svg>
+            <select id="role-select">
+              <option value="build">Build</option>
+              <option value="plan">Plan</option>
+              <option value="general">General</option>
+            </select>
+          </label>
+          <label class="chipSelect" title="Local exécute, cloud conseille">
+            <svg><use href="#i-globe" /></svg>
+            <select id="task-model">
+              <option value="local">Local</option>
+              <option value="cloud">Cloud</option>
+            </select>
+          </label>
+          <button id="run" class="chipBtn" type="button" title="Cycle complet ANALYSE → PLAN → EXÉCUTION">
+            <svg><use href="#i-play"/></svg> Exécuter
+          </button>
+          <span class="composerHint">Entrée pour envoyer</span>
+          <button id="send" class="sendBtn" type="submit" title="Envoyer">
+            <svg><use href="#i-send"/></svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- ============================================================= PANEL -->
+  <aside id="side-panel" class="panel">
+    <div class="panelHead">
+      <div class="panelTabs">
+        <button data-tab="models" class="active">Modèles</button>
+        <button data-tab="context">Contexte</button>
+        <button data-tab="files">Fichiers</button>
+        <button data-tab="tools">Outils</button>
+      </div>
+      <button class="iconBtn" id="panelClose" title="Fermer"><svg><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="panelBody">
+
+      <!-- ------------------------------------------------------ MODÈLES -->
+      <div class="pane visible" data-pane="models">
+        <div class="paneHead">
+          <div>
+            <h2>Modèles</h2>
+            <p class="muted small">Sélectionne le modèle llama.cpp de chaque rôle.</p>
+          </div>
+          <button data-refresh="models" class="iconBtn" title="Rafraîchir"><svg><use href="#i-refresh"/></svg></button>
+        </div>
+
+        <div id="model-server" class="serverLine">chargement…</div>
+
+        <label class="field"><span>Modèle par défaut</span>
+          <select id="default-model">
+            <option value="">.env (LLAMA_MODEL)</option>
+          </select>
+        </label>
+
+        <div class="card modelCard">
+          <div class="cardTitle"><svg><use href="#i-list"/></svg><h3>Plan Agent</h3>
+            <select data-role="plan" class="segSelect"><option value="local">Local</option><option value="cloud">Cloud</option></select>
+          </div>
+          <select data-llm-role="plan"><option value="">.env (défaut)</option></select>
+        </div>
+
+        <div class="card modelCard">
+          <div class="cardTitle"><svg><use href="#i-wrench"/></svg><h3>Build Agent</h3>
+            <select data-role="build" class="segSelect"><option value="local">Local</option><option value="cloud">Cloud</option></select>
+          </div>
+          <select data-llm-role="build"><option value="">.env (défaut)</option></select>
+        </div>
+
+        <div class="card modelCard">
+          <div class="cardTitle"><svg><use href="#i-search"/></svg><h3>General Agent</h3>
+            <select data-role="general" class="segSelect"><option value="local">Local</option><option value="cloud">Cloud</option></select>
+          </div>
+          <select data-llm-role="general"><option value="">.env (défaut)</option></select>
+        </div>
+
+        <details class="fold">
+          <summary>Modèle non listé ?</summary>
+          <div class="row gap" style="margin-top:8px">
+            <input id="custom-model" type="text" placeholder="id du modèle" class="grow" />
+            <button id="apply-custom-model" class="btn btnSmall" type="button">OK</button>
+          </div>
+        </details>
+
+        <label class="check"><input type="checkbox" id="cloud-enabled" /> Cloud autorisé (conseil uniquement)</label>
+
+        <details class="fold">
+          <summary>Statistiques cloud</summary>
+          <pre id="cloud" class="logView short"></pre>
+        </details>
+      </div>
+
+      <!-- ---------------------------------------------------- CONTEXTE -->
+      <div class="pane" data-pane="context">
+        <div class="paneHead">
+          <div>
+            <h2>Contexte</h2>
+            <p class="muted small">Ce que l'agent reçoit en plus du message.</p>
+          </div>
+          <button data-refresh="context" class="iconBtn" title="Rafraîchir"><svg><use href="#i-refresh"/></svg></button>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-folder"/></svg><h3>Fichier</h3></div>
+          <div class="row gap">
+            <input id="add-file-path" type="text" placeholder="chemin/du/fichier.py" class="grow" />
+            <button id="add-file" class="btn btnSmall" type="button">Ajouter</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-edit"/></svg><h3>Note manuelle</h3></div>
+          <textarea id="note-text" rows="3" placeholder="Consigne, contrainte, erreur…"></textarea>
+          <div class="row gap wrap">
+            <button data-note="note" class="btn btnSmall" type="button">Note</button>
+            <button data-note="code" class="btn btnSmall" type="button">Code</button>
+            <button data-note="instruction" class="btn btnSmall" type="button">Consigne</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-apply"/></svg><h3>Réponse externe</h3></div>
+          <textarea id="external-text" rows="4" placeholder="Colle un plan, du code, un patch Git…"></textarea>
+          <button id="import-external" class="btn btnSmall" type="button">Importer</button>
+          <div id="external-result" class="hidden">
+            <div id="external-kind"></div>
+            <div class="row gap wrap" id="external-actions"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardTitle"><svg><use href="#i-list"/></svg><h3>État</h3></div>
+          <pre id="context" class="logView"></pre>
+        </div>
+      </div>
+
+      <!-- ----------------------------------------------------- FICHIERS -->
+      <div class="pane" data-pane="files">
+        <div class="paneHead">
+          <div>
+            <h2>Fichiers</h2>
+            <p class="muted small">Arbre du workspace.</p>
+          </div>
+          <button data-refresh="files" class="iconBtn" title="Rafraîchir"><svg><use href="#i-refresh"/></svg></button>
+        </div>
+        <pre id="files" class="logView"></pre>
+      </div>
+
+      <!-- ------------------------------------------------------- OUTILS -->
+      <div class="pane" data-pane="tools">
+        <div class="paneHead">
+          <div>
+            <h2>Outils</h2>
+            <p class="muted small">Actions directes sur le workspace.</p>
+          </div>
+        </div>
+
+        <div class="sectionLabel"><span>Tâches IA</span></div>
+        <div class="toolList">
+          <button class="toolItem" data-act="analyser" type="button"><svg><use href="#i-search"/></svg><span class="toolText"><strong>Analyser le projet</strong><small>Plan Agent · lecture seule</small></span></button>
+          <button class="toolItem" data-act="planifier" type="button"><svg><use href="#i-list"/></svg><span class="toolText"><strong>Planifier</strong><small>Plan Agent · étapes</small></span></button>
+          <button class="toolItem" data-act="rechercher" type="button"><svg><use href="#i-chat"/></svg><span class="toolText"><strong>Rechercher</strong><small>General Agent · lecture seule</small></span></button>
+          <button class="toolItem primary" data-act="build" type="button"><svg><use href="#i-wrench"/></svg><span class="toolText"><strong>Créer / Modifier</strong><small>Build Agent · exécute</small></span></button>
+          <button class="toolItem" data-act="fix" type="button"><svg><use href="#i-flask"/></svg><span class="toolText"><strong>Corriger les erreurs</strong><small>Build Agent · après tests</small></span></button>
+        </div>
+
+        <div class="sectionLabel"><span>Tests &amp; application</span></div>
+        <div class="toolList">
+          <button class="toolItem" data-act="tests" type="button"><svg><use href="#i-flask"/></svg><span class="toolText"><strong>Lancer pytest</strong><small>sur le workspace</small></span></button>
+          <button class="toolItem" data-act="apply-plan" type="button"><svg><use href="#i-apply"/></svg><span class="toolText"><strong>Appliquer le plan</strong><small>depuis « Réponse externe »</small></span></button>
+          <button class="toolItem" data-act="apply-patch" type="button"><svg><use href="#i-apply"/></svg><span class="toolText"><strong>Appliquer le patch</strong><small>depuis « Réponse externe »</small></span></button>
+        </div>
+
+        <div class="sectionLabel"><span>Git</span></div>
+        <div class="toolGrid">
+          <button class="toolItem compact" data-act="git-status" type="button"><svg><use href="#i-branch"/></svg><span>status</span></button>
+          <button class="toolItem compact" data-act="git-diff" type="button"><svg><use href="#i-branch"/></svg><span>diff</span></button>
+          <button class="toolItem compact" data-act="git-commit" type="button"><svg><use href="#i-branch"/></svg><span>commit</span></button>
+        </div>
+
+        <div class="sectionLabel"><span>ADB</span></div>
+        <div class="toolGrid">
+          <button class="toolItem compact" data-act="adb-devices" type="button"><svg><use href="#i-phone"/></svg><span>devices</span></button>
+          <button class="toolItem compact" data-act="adb-logcat" type="button"><svg><use href="#i-phone"/></svg><span>logcat</span></button>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

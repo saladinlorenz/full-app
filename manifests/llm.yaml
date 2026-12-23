@@ -1,0 +1,20 @@
+# Moteur llama.cpp : commande construite par le lanceur (builtin)
+id: llm
+name: llama.cpp
+type: process
+enabled: true
+config_key: llm
+port: 8900
+description: Moteur local GGUF, API OpenAI compatible.
+adapter: builtin
+health:
+  endpoint: http://127.0.0.1:8900/health
+  timeout_seconds: 5
+lifecycle:
+  order: 1
+  wave: 1
+  builtin: true
+  timeout_s: 300
+  required_file: "E:/llm chat app/llama_bin/llama-server.exe"
+capacities:
+  - name: llm_local

@@ -1,0 +1,17 @@
+# Serveur d'embeddings local (fastembed, 384 dims, cache persistant)
+id: embeddings
+name: embeddings (fastembed)
+type: service
+enabled: true
+port: 0
+virtual: true
+description: Embeddings locaux 384 dims, cache SQLite, endpoint OpenAI /v1/embeddings.
+health:
+  kind: tcp
+  timeout_seconds: 5
+lifecycle:
+  order: 2
+  wave: 1
+  timeout_s: 10
+capacities:
+  - name: local_embed

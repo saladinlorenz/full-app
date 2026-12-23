@@ -1,0 +1,23 @@
+# App HTTP principale (chat local, outils, deep research, taskflow)
+id: pc_app
+name: pc_app
+type: http
+enabled: true
+port: 8080
+description: Chat local, recherche web, deep research, taskflow, PDF.
+work_dir: pc_app
+command:
+  argv: ["{python}", "server.py", "--no-browser"]
+  env:
+    LLM_BASE_URL: "{gateway}"
+health:
+  endpoint: http://127.0.0.1:8080/health
+  timeout_seconds: 5
+lifecycle:
+  order: 10
+  wave: 2
+  timeout_s: 120
+capacities:
+  - name: chat
+  - name: deep_research
+  - name: taskflow

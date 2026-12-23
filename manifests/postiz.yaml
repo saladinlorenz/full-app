@@ -1,0 +1,21 @@
+# File de publication sociale (brouillons, publication humaine)
+id: postiz
+name: Postiz
+type: http
+enabled: true
+port: 8002
+description: File de publication sociale, brouillons et programmation.
+work_dir: postiz
+command:
+  argv: ["{python}", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "{port}"]
+  env:
+    LLM_BASE_URL: "{gateway}"
+health:
+  endpoint: http://127.0.0.1:8002/api/health
+  timeout_seconds: 5
+lifecycle:
+  order: 14
+  wave: 2
+  timeout_s: 90
+capacities:
+  - name: social_schedule

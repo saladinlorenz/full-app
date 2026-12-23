@@ -1,0 +1,1 @@
+"""PDFSurgeon core package."""

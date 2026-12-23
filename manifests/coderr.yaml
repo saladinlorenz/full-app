@@ -1,0 +1,21 @@
+# Agent de code (écriture, tests, git) — outil code_agent de la gateway
+id: coderr
+name: coderr
+type: http
+enabled: true
+port: 8787
+description: Agent de code local, écriture et tests dans le workspace.
+work_dir: coderr/local-dev-agent
+command:
+  argv: ["{python}", "main.py", "serve"]
+  env:
+    LLM_BASE_URL: "{gateway}"
+health:
+  endpoint: http://127.0.0.1:8787/api/status
+  timeout_seconds: 5
+lifecycle:
+  order: 11
+  wave: 2
+  timeout_s: 120
+capacities:
+  - name: code_agent

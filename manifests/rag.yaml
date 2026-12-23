@@ -1,0 +1,22 @@
+# Mémoire documentaire (index FTS5 + embeddings, heartbeat fichier)
+id: rag
+name: RAG daemon
+type: process
+enabled: true
+port: 0
+description: Index incrémental des documents partagés, recherche hybride.
+work_dir: .
+command:
+  argv: ["{python}", "gateway/rag_daemon.py"]
+  env:
+    LLM_BASE_URL: "{gateway}"
+health:
+  kind: file
+  timeout_seconds: 5
+health_match: rag_daemon.py
+lifecycle:
+  order: 20
+  wave: 3
+  timeout_s: 30
+capacities:
+  - name: rag_search

@@ -1,0 +1,34 @@
+id: infinite-bookshelf
+name: Infinite Bookshelf — Générateur de livres
+type: http
+enabled: true
+port: 3005
+description: >-
+  Génération de livres : titre, plan et chapitres avec les fonctions du dépôt
+  original et le LLM central. Markdown et texte, PDF sur demande. Jobs dans
+  la gateway ; cette façade HTTP ne lance aucun agent indépendant.
+work_dir: integrations/infinite-bookshelf-main
+command:
+  argv: ["{python}", "server.py"]
+  env:
+    LLM_BASE_URL: "{gateway}"
+    INFINITE_BOOKSHELF_PORT: "{port}"
+shared_dir: shared/infinite_books
+health:
+  endpoint: http://127.0.0.1:3005/health
+  expected_status: 200
+  expected_json_keys: ["ok", "generator", "missing_files"]
+  timeout_seconds: 5
+lifecycle:
+  order: 19
+  wave: 2
+  optional: true
+  timeout_s: 45
+capacities:
+  - name: book_generate
+  - name: book_status
+  - name: book_list
+notes: >-
+  Les outils du cerveau fonctionnent directement dans la gateway, même sans
+  cette façade. Aucun nouveau moteur, aucune clé Groq exigée, aucune publication.
+  Branchement ajouté sans exécution de tests à la demande de l'utilisateur.

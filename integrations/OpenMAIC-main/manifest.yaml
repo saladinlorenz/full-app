@@ -1,0 +1,91 @@
+# Manifest d'intégration pour OpenMAIC-main
+# Source unique de vérité : l'orchestrateur gateway lit ce fichier.
+
+id: OpenMAIC
+name: OpenMAIC - Open Multi-Agent Intelligence Core
+type: http
+description: |
+  Core multi-agents IA avec Node.js/TypeScript pour l'orchestration
+  de tâches, la communication entre agents et l'exécution distribuée.
+start_cmd: node server.js --LLM_BASE_URL http://127.0.0.1:8000
+stop_cmd: curl -X POST http://127.0.0.1:3007/api/agent/stop --data '{}'
+restart_cmd: curl -X POST http://127.0.0.1:3007/api/agent/stop && sleep 2 && node server.js --LLM_BASE_URL http://127.0.0.1:8000
+work_dir: integrations/OpenMAIC-main
+port: 3007
+llm_base_url: "http://127.0.0.1:8000"
+shared_dir: shared/open_maic
+
+# Santé : endpoint + code attendu + délai d'attente
+health:
+  endpoint: http://127.0.0.1:3007/api/OpenMAIC/status
+  method: GET
+  expected_status: 200
+  timeout_seconds: 5
+  expected_json_keys: ["status", "active_agents", "version"]
+
+# Capacités (actions avec schéma JSON Schema)
+capacities:
+  - name: create_task
+    description: Créer une nouvelle tâche d'agent
+    risk: write_reversible
+    schema:
+      type: object
+      required: [title, description]
+      properties:
+        title:
+          type: string
+          description: Titre de la tâche
+        description:
+          type: string
+          description: Description détaillée
+        priority:
+          type: string
+          description: Priorité (high, medium, low)
+        tags:
+          type: array
+          description: Mots-clés étiquetage
+    typical_duration_seconds: 5
+    risk: write_reversible
+
+  - name: get_status
+    description: Récupérer l'état du service OpenMAIC
+    risk: read
+    schema:
+      type: object
+      properties:
+        status:
+          type: string
+          description: État du service
+        active_agents:
+          type: integer
+          description: Nombre d'agents actifs
+    typical_duration_seconds: 2
+    risk: read
+
+  - name: list_agents
+    description: Lister tous les agents actifs
+    risk: read
+    schema:
+      type: object
+      properties:
+        agents:
+          type: array
+          description: Liste des agents actifs
+    typical_duration_seconds: 2
+    risk: read
+
+# Approbation requise
+approval_required:
+  - create_task
+
+# Dépendances
+dependencies:
+  - gateway (port 8000, LLM_BASE_URL)
+  - Node.js >= 18
+
+# Notes
+notes: |
+  - Dépôt en lecture seule ; wrapper server.js à créer
+  - Doit lire LLM_BASE_URL depuis l'environnement
+  - Écriture réservée au dossier shared/open_maic/
+  - Core multi-agents pour orchestration distribuée

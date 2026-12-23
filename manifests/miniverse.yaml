@@ -1,0 +1,22 @@
+# Visualisation pixel locale (@miniverse/server)
+id: miniverse
+name: Miniverse
+type: http
+enabled: true
+port: 4321
+description: Monde pixel local pour visualiser les agents.
+work_dir: .
+command:
+  argv: ["{node}", "{root}/node_modules/@miniverse/server/bin/miniverse.js", "--port", "{port}", "--no-browser"]
+  env:
+    LLM_BASE_URL: "{gateway}"
+health:
+  kind: tcp
+  timeout_seconds: 5
+lifecycle:
+  order: 15
+  wave: 2
+  timeout_s: 60
+  required_file: node_modules/@miniverse/server/bin/miniverse.js
+capacities:
+  - name: miniverse

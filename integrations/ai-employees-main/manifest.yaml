@@ -1,0 +1,103 @@
+# Manifest d'intégration pour ai-employees-main
+# Source unique de vérité : l'orchestrateur gateway lit ce fichier.
+
+id: ai-employees
+name: ai-employees - Gestion d'employés IA
+type: http
+description: |
+  Gestion d'employés IA, planification et ressources humaines.
+  Permet de créer des tâches, planifier des ressources,
+  et gérer des profils d'employés via interface IA.
+start_cmd: python server.py --LLM_BASE_URL http://127.0.0.1:8000
+stop_cmd: curl -X POST http://127.0.0.1:3003/api/agent/stop --data '{}'
+restart_cmd: curl -X POST http://127.0.0.1:3003/api/agent/stop && sleep 2 && python server.py --LLM_BASE_URL http://127.0.0.1:8000
+work_dir: integrations/ai-employees-main
+port: 3003
+llm_base_url: "http://127.0.0.1:8000"
+shared_dir: shared/ai_employees
+
+# Santé : endpoint + code attendu + délai d'attente
+health:
+  endpoint: http://127.0.0.1:3003/api/ai-employees/status
+  method: GET
+  expected_status: 200
+  timeout_seconds: 5
+  expected_json_keys: ["status", "model", "ctx"]
+
+# Capacités (actions avec schéma JSON Schema)
+capacities:
+  - name: create_job
+    description: Crée un nouveau job dans l'app ai-employees
+    risk: write_reversible
+    schema:
+      type: object
+      required: [topic, mission]
+      properties:
+        topic:
+          type: string
+          description: Sujet de la tâche
+        mission:
+          type: string
+          description: Mission ou objectif de la tâche
+        timeout:
+          type: number
+          description: Délai maximum en secondes
+    typical_duration_seconds: 30
+    risk: write_reversible
+
+  - name: get_status
+    description: Récupérer l'état du service ai-employees
+    risk: read
+    schema:
+      type: object
+      properties:
+        status:
+          type: string
+          description: État du service (ok, error, etc.)
+        model:
+          type: string
+          description: Modèle LLM actif
+        ctx:
+          type: string
+          description: Contexte ou version
+    typical_duration_seconds: 2
+    risk: read
+
+  - name: chat
+    description: Chat completion via l'app ai-employees
+    risk: write_reversible
+    schema:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          description: Messages de conversation
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                description: Rôle (user, assistant, system)
+              content:
+                type: string
+                description: Contenu du message
+    typical_duration_seconds: varies
+    risk: write_reversible
+
+# Approbation requise pour certaines actions
+approval_required:
+  - create_job
+  - chat
+
+# Dépendances
+dependencies:
+  - gateway (port 8000, LLM_BASE_URL)
+  - llama.cpp engine (optionnel pour fallback)
+
+# Notes
+notes: |
+  - Le dépôt est en lecture seule ; wrapper server.py doit être créé
+  - Doit lire LLM_BASE_URL depuis l'environnement
+  - Écriture réservée au dossier shared/ai_employees/
+  - Aucune clé API stockée en clair

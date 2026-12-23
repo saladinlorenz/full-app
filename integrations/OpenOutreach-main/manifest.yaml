@@ -1,0 +1,90 @@
+# Manifest d'intégration pour OpenOutreach-main
+# Source unique de vérité : l'orchestrateur gateway lit ce fichier.
+
+id: OpenOutreach
+name: OpenOutreach - Outreach Open Source
+type: http
+description: |
+  Outreach Open Source - Gestion d'approches et de contacts pour
+  le marketing et le sales développement.
+start_cmd: python server.py --LLM_BASE_URL http://127.0.0.1:8000
+stop_cmd: curl -X POST http://127.0.0.1:3008/api/agent/stop --data '{}'
+restart_cmd: curl -X POST http://127.0.0.1:3008/api/agent/stop && sleep 2 && python server.py --LLM_BASE_URL http://127.0.0.1:8000
+work_dir: integrations/OpenOutreach-main
+port: 3008
+llm_base_url: "http://127.0.0.1:8000"
+shared_dir: shared/open_outreach
+
+# Santé : endpoint + code attendu + délai d'attente
+health:
+  endpoint: http://127.0.0.1:3008/api/OpenOutreach/status
+  method: GET
+  expected_status: 200
+  timeout_seconds: 5
+  expected_json_keys: ["status", "active_contacts", "total_outreaches"]
+
+# Capacités (actions avec schéma JSON Schema)
+capacities:
+  - name: create_contact
+    description: Créer un nouveau contact/lead
+    risk: write_reversible
+    schema:
+      type: object
+      required: [name, email, category]
+      properties:
+        name:
+          type: string
+          description: Nom du contact
+        email:
+          type: string
+          description: Adresse email
+        category:
+          type: string
+          description: Catégorie (lead, prospect, client)
+        value:
+          type: number
+          description: Valeur potentielle (optionnel)
+    typical_duration_seconds: 5
+    risk: write_reversible
+
+  - name: get_status
+    description: Récupérer l'état du service OpenOutreach
+    risk: read
+    schema:
+      type: object
+      properties:
+        status:
+          type: string
+          description: État du service
+        active_contacts:
+          type: integer
+          description: Nombre de contacts actifs
+    typical_duration_seconds: 2
+    risk: read
+
+  - name: list_leads
+    description: Lister les leads/en attente
+    risk: read
+    schema:
+      type: object
+      properties:
+        leads:
+          type: array
+          description: Liste des leads en attente
+    typical_duration_seconds: 2
+    risk: read
+
+# Approbation requise
+approval_required:
+  - create_contact
+
+# Dépendances
+dependencies:
+  - gateway (port 8000, LLM_BASE_URL)
+
+# Notes
+notes: |
+  - Dépôt en lecture seule ; wrapper server.py à créer
+  - Doit lire LLM_BASE_URL depuis l'environnement
+  - Écriture réservée au dossier shared/open_outreach/
+  - Gestion de contacts et d'approches pour sales/marketing
