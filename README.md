@@ -1,39 +1,38 @@
-# Full-App — Système local unifié piloté par LLM
+# Full-App — Local Unified LLM-Driven System
 
-> **Un seul agent, une seule boucle, une seule gateway.** Un portail local qui
-> pilote des applications réelles (chat, code, PDF, vidéo, recherche, réseaux
-> sociaux) par un orchestrateur unique, avec **158 capacités**, des jobs
-> annulables, et **zéro API payante obligatoire** : les modèles tournent en
-> local (llama.cpp), le cloud reste un secours optionnel.
+> **One agent, one loop, one gateway.** A local portal that drives real
+> applications (chat, code, PDF, video, research, social media) through a single
+> orchestrator with **158 capabilities**, cancellable jobs, and **no mandatory
+> paid API**: models run locally (llama.cpp), the cloud is an optional fallback.
 
-- 🧠 **Orchestrateur unique** : `gateway/agent/chef.py` planifie et exécute des workflows persistants
-- 🔌 **158 capacités** exposées à l'agent (78 HTTP, 78 outils Python, 2 connecteurs)
-- 🖥️ **Computer-use** : navigateur (Playwright) + bureau Windows (UI Automation) sous approbation humaine
-- 💰 **Boucle revenu** : opportunités, propositions, encaissements, blog et vidéo « pro » — sans envoi automatique
-- 🎬 **Studio vidéo** : thème → script → voix → montage → MP4, entièrement local (TTS/STT locaux)
-- 🔒 **Aucun secret dans le dépôt** : les clés vivent dans `.env` / le coffre vault, jamais en git
+- 🧠 **Single orchestrator**: `gateway/agent/chef.py` plans and runs persistent workflows
+- 🔌 **158 capabilities** exposed to the agent (78 HTTP, 78 Python tools, 2 connectors)
+- 🖥️ **Computer-use**: browser (Playwright) + Windows desktop (UI Automation) under human approval
+- 💰 **Revenue loop**: opportunities, proposals, payments, blog and "pro" video — no automatic sending
+- 🎬 **Video studio**: theme → script → voice → edit → MP4, fully local (local TTS/STT)
+- 🔒 **No secrets in the repo**: keys live in `.env` / the local vault, never in git
 
-**Démarrage canonique** : `start.bat` → `status.bat` → `stop.bat`.
+**Canonical startup**: `start.bat` → `status.bat` → `stop.bat`.
 
 ---
 
-## Table des matières
+## Table of contents
 
 1. [Architecture](#architecture)
-2. [Applications intégrées](#applications-intégrées)
-3. [Prérequis](#prérequis)
-4. [Démarrage rapide](#démarrage-rapide)
-5. [Configuration et secrets](#configuration-et-secrets)
-6. [Le portail](#le-portail)
-7. [L'agent orchestrateur](#lagent-orchestrateur)
-8. [API principale](#api-principale)
-9. [Systèmes avancés](#systèmes-avancés)
-10. [Intégrations tierces](#intégrations-tierces)
+2. [Integrated applications](#integrated-applications)
+3. [Requirements](#requirements)
+4. [Quick start](#quick-start)
+5. [Configuration and secrets](#configuration-and-secrets)
+6. [The portal](#the-portal)
+7. [The agent orchestrator](#the-agent-orchestrator)
+8. [Main API](#main-api)
+9. [Advanced systems](#advanced-systems)
+10. [Third-party integrations](#third-party-integrations)
 11. [Tests](#tests)
-12. [Arborescence](#arborescence)
-13. [Ce qui n'est jamais dans ce dépôt](#ce-qui-nest-jamais-dans-ce-dépôt)
+12. [Project structure](#project-structure)
+13. [What is never in this repository](#what-is-never-in-this-repository)
 14. [Documentation](#documentation)
-15. [Limites connues](#limites-connues)
+15. [Known limitations](#known-limitations)
 
 ---
 
@@ -41,308 +40,309 @@
 
 ```
                         ┌─────────────────────────────────────┐
-   Portail (:8000) ───▶ │  gateway (FastAPI, port 8000)       │
-   Discussion /         │   ├─ agent/chef.py  (orchestrateur) │
-   Historique /         │   ├─ agent/planner.py (étapes)      │
-   Capacités /          │   ├─ agent/workflow.py (SQLite)     │
-   Intégrations         │   ├─ registre : 158 capacités       │
-                        │   └─ file prioritaire + jobs        │
+   Portal (:8000) ────▶ │  gateway (FastAPI, port 8000)       │
+   Discussion /         │   ├─ agent/chef.py  (orchestrator)  │
+   History /            │   ├─ agent/planner.py (steps)       │
+   Capabilities /       │   ├─ agent/workflow.py (SQLite)     │
+   Integrations         │   ├─ registry: 158 capabilities     │
+                        │   └─ priority queue + jobs          │
                         └──────────────┬──────────────────────┘
-                                       │ appels HTTP réels
+                                       │ real HTTP calls
       ┌───────────────┬────────────────┼───────────────┬─────────────────┐
       ▼               ▼                ▼               ▼                 ▼
  pc_app :8080    coderr :8787     studio :3000    pdfsurgeon :5100   shared/
- chat + recherche  agent de code   vidéo Remotion   édition/OCR PDF   fichiers
- deep_research     (rôle plan/     TTS Piper/       pdf_extract       (PDF, vidéo,
- taskflow          build/general)  Kokoro local                     docs, code)
+ chat + search    code agent       Remotion video  PDF edit/OCR      files
+ deep_research    (plan/build/     TTS Piper/      pdf_extract       (PDF, video,
+ taskflow         general roles)   Kokoro local                     docs, code)
  aider_edit
       │
       ▼
- llama-server :8900 (moteur local, --jinja)  ←  FreeLLMAPI :3001  ←  RAG (embeddings)
+ llama-server :8900 (local engine, --jinja)  ←  FreeLLMAPI :3001  ←  RAG (embeddings)
 ```
 
-**Règle d'or** : les 4 apps existantes restent intactes et indépendantes ; elles
-deviennent des *outils nommés* de l'orchestrateur (`deep_research`, `taskflow`,
-`code_agent`, `aider_edit`) sans perdre leurs interfaces ni leurs verrous.
+**Golden rule**: the 4 existing apps stay intact and independent; they become
+*named tools* of the orchestrator (`deep_research`, `taskflow`, `code_agent`,
+`aider_edit`) without losing their interfaces or their locks.
 
-## Applications intégrées
+## Integrated applications
 
-| App | Port | Rôle | Interface |
+| App | Port | Role | Interface |
 |---|---|---|---|
-| **gateway** | 8000 | Orchestrateur, file prioritaire, portail, API OpenAI-compatible | `POST /v1/chat/completions`, `/chef/run`, `/capabilities` |
-| **llama-server** | 8900 | Moteur LLM local (fichiers `.gguf`, jamais versionnés) | `--jinja` pour le function calling |
-| **FreeLLMAPI** | 3001 | Routeur de providers : local + cloud, clés chiffrées | OpenAI-compatible |
-| **pc_app** | 8080 | Chat, recherche web, PDF, OSINT, taskflow, deep research | `POST /api/agent`, `/api/tasks`, `/api/research` |
-| **coderr** | 8787 | Agent de code (rôles plan / build / général, validation humaine) | `POST /api/run`, `/api/chat` |
-| **studio vidéo** | 3000 | Pipeline thème → vidéo (Remotion + Whisper.cpp + TTS local) | `POST /api/pipeline/run` |
-| **pdfsurgeon** | 5100 | Édition, OCR arabe, fusion, annotation de PDF | `POST /api/...` |
-| **Chat2API** | 8082 | Passerelle Electron vers les interfaces de chat | `GET /health` |
-| **Postiz** | 8002 | Programmation de posts réseaux sociaux | `POST /api/...` |
-| **Miniverse** | 4321 | Visualisation | `GET /` |
-| **RAG** | auto | Index sémantique SQLite (FTS5 + embeddings) | interne à la gateway |
-| **Intégrations** | 3003–3009 | 7 apps tierces (désactivées par défaut, voir plus bas) | `/api/<nom>/status` |
+| **gateway** | 8000 | Orchestrator, priority queue, portal, OpenAI-compatible API | `POST /v1/chat/completions`, `/chef/run`, `/capabilities` |
+| **llama-server** | 8900 | Local LLM engine (`.gguf` files, never versioned) | `--jinja` for function calling |
+| **FreeLLMAPI** | 3001 | Provider router: local + cloud, encrypted keys | OpenAI-compatible |
+| **pc_app** | 8080 | Chat, web search, PDF, OSINT, taskflow, deep research | `POST /api/agent`, `/api/tasks`, `/api/research` |
+| **coderr** | 8787 | Code agent (plan / build / general roles, human validation) | `POST /api/run`, `/api/chat` |
+| **video studio** | 3000 | Theme → video pipeline (Remotion + Whisper.cpp + local TTS) | `POST /api/pipeline/run` |
+| **pdfsurgeon** | 5100 | PDF editing, Arabic OCR, merge, annotation | `POST /api/...` |
+| **Chat2API** | 8082 | Electron gateway to chat interfaces | `GET /health` |
+| **Postiz** | 8002 | Social media post scheduling | `POST /api/...` |
+| **Miniverse** | 4321 | Visualization | `GET /` |
+| **RAG** | auto | SQLite semantic index (FTS5 + embeddings) | internal to the gateway |
+| **Integrations** | 3003–3009 | 7 third-party apps (disabled by default, see below) | `/api/<name>/status` |
 
-## Prérequis
+## Requirements
 
-- **Windows** (les moteurs desktop/UIA et le lanceur sont Windows)
-- **Python 3.11+** avec : `pip install pyyaml requests psutil fastapi uvicorn httpx`
-- **Node.js** pour le studio vidéo (déjà embarqué dans `youtube/_tools/node/`)
-- **Un modèle `.gguf`** : aucun modèle n'est inclus dans ce dépôt (règle :
-  ne jamais déplacer les `.gguf` ni llama.cpp). Place-les selon `config.yaml`
-  et `pc_app/config.json`.
+- **Windows** (desktop/UIA engines and the launcher are Windows)
+- **Python 3.11+** with: `pip install pyyaml requests psutil fastapi uvicorn httpx`
+- **Node.js** for the video studio (already bundled in `youtube/_tools/node/`)
+- **A `.gguf` model**: no model is included in this repository (rule: never
+  move `.gguf` files or llama.cpp). Place them as described in `config.yaml`
+  and `pc_app/config.json`.
 
-## Démarrage rapide
+## Quick start
 
 ```bat
-:: 1. dépendances Python
+:: 1. Python dependencies
 pip install pyyaml requests psutil fastapi uvicorn httpx
 
-:: 2. démarrer tout (llm → embeddings → freellm → gateway → apps → rag)
+:: 2. start everything (llm → embeddings → freellm → gateway → apps → rag)
 start.bat
 
-:: 3. vérifier l'état
+:: 3. check status
 status.bat
 
-:: 4. ouvrir le portail
+:: 4. open the portal
 start http://127.0.0.1:8000
 
-:: 5. arrêter proprement
+:: 5. clean shutdown
 stop.bat
 ```
 
-Services individuels :
+Individual services:
 
 ```bat
 python launcher.py start --only gateway,pc_app
 python launcher.py status
 python launcher.py restart --only gateway
-python launcher.py install-boot        :: démarrage avec Windows (optionnel)
+python launcher.py install-boot        :: start with Windows (optional)
 ```
 
-Superviseur externe (relance la gateway si elle crash) :
+External supervisor (restarts the gateway if it crashes):
 
 ```bat
-python supervisor.py --only gateway     :: défaut : gateway + studio
-python supervisor.py --once --dry-run   :: diagnostic, aucune action
+python supervisor.py --only gateway     :: default: gateway + studio
+python supervisor.py --once --dry-run   :: diagnostics, no action
 ```
 
-## Configuration et secrets
+## Configuration and secrets
 
-- **`config.yaml`** — source de vérité unique : ports, modèles, routage LLM,
-  timeouts, budgets. Les secrets y sont référencés par **nom de variable
-  d'environnement** (`api_key_env: "FREELLM_API_KEY"`), jamais par valeur.
-- **`.env`** — clés réelles (Google Maps, providers cloud…). **Ignoré par git.**
-- **Coffre local** — clés providers chiffrées dans `freellmapi/data/` et le
-  vault de la gateway (`gateway/agent/vault.py`). Jamais versionnés.
-- **Politique du dépôt** (voir `.gitignore`) : `.env`, `*.gguf`, bases `*.db`,
-  `runtime/`, `shared/` (sauf `shared/ui/`), logs, venv, espaces de travail.
+- **`config.yaml`** — single source of truth: ports, models, LLM routing,
+  timeouts, budgets. Secrets are referenced by **environment variable name**
+  (`api_key_env: "FREELLM_API_KEY"`), never by value.
+- **`.env`** — actual keys (Google Maps, cloud providers…). **Ignored by git.**
+- **Local vault** — encrypted provider keys in `freellmapi/data/` and the
+  gateway vault (`gateway/agent/vault.py`). Never versioned.
+- **Repository policy** (see `.gitignore`): `.env`, `*.gguf`, `*.db` databases,
+  `runtime/`, `shared/` (except `shared/ui/`), logs, venvs, workspaces.
 
-Pour ajouter une clé sans la révéler : le portail, onglet **Intégrations**,
-champs groupés, valeurs masquées, rotation possible.
+To add a key without revealing it: portal → **Integrations** tab, grouped
+fields, masked values, rotation supported.
 
-## Le portail
+## The portal
 
-`http://127.0.0.1:8000` — quatre vues :
+`http://127.0.0.1:8000` — four views:
 
-- **Discussion** — conversation avec l'agent, suivi d'exécution en direct
-  (étapes, événements, annuler/reprendre, artefacts téléchargeables)
-- **Historique** — runs passés, workflows persistants, sauvegardes
-- **Capacités** — les 158 capacités, recherche, stats configurées/manquantes
-- **Intégrations** — clés de services, connecteurs HTTP/SSH avec test `dry-run`
+- **Discussion** — talk to the agent, live execution tracking (steps, events,
+  cancel/resume, downloadable artifacts)
+- **History** — past runs, persistent workflows, backups
+- **Capabilities** — the 158 capabilities, search, configured/missing stats
+- **Integrations** — service keys, HTTP/SSH connectors with `dry-run` test
 
-Interface FR / EN / AR (avec RTL), responsive jusqu'au mobile, uploads
-multiples, reverse proxy `/chat`, `/code`, `/video`, `/pdf`, `/llm`.
+FR / EN / AR interface (with Arabic RTL), responsive down to mobile, multiple
+uploads, reverse proxy `/chat`, `/code`, `/video`, `/pdf`, `/llm`.
 
-## L'agent orchestrateur
+## The agent orchestrator
 
-Le point d'entrée est `POST /chef/run` :
+Entry point is `POST /chef/run`:
 
-1. **`Planner.compose()`** transforme la demande en étapes réelles (jamais
-   d'outil inventé hors registre ; s'il manque une information, il pose une
-   question au lieu de deviner).
-2. **`Workflow`** persiste plan, statuts, événements et artefacts en SQLite
-   (`gateway/agent.db`) — reprise après crash, pause à la restauration.
-3. Chaque étape appelle une **capacité** du registre : HTTP local, outil
-   Python, connecteur, ou macro-outil `chef_run` (chaînage).
-4. Les erreurs déclenchent le fallback prévu ; **aucune réussite n'est simulée** —
-   une source absente produit `skipped` ou `blocked` avec la raison.
+1. **`Planner.compose()`** turns the request into real steps (never invents a
+   tool outside the registry; if information is missing, it asks a question
+   instead of guessing).
+2. **`Workflow`** persists plan, statuses, events and artifacts in SQLite
+   (`gateway/agent.db`) — crash recovery, restored paused.
+3. Each step calls a **capability** from the registry: local HTTP, Python tool,
+   connector, or the `chef_run` macro-tool (chaining).
+4. Errors trigger the planned fallback; **no success is ever faked** — a
+   missing source yields `skipped` or `blocked` with the reason.
 
-**Garde-fous** : validation JSON-schema avant tout effet de bord, timeouts
-centrés, idempotence (pas de double effet), détection de boucle d'outils,
-plafond d'itérations → statut `blocked` honnête, mémoire interrogée avant
-chaque tâche (injectée comme *données*, jamais comme instructions).
+**Guardrails**: JSON-schema validation before any side effect, centralized
+timeouts, idempotency (no double effects), tool-loop detection, iteration
+ceiling → honest `blocked` status, memory queried before every task (injected
+as *data*, never as instructions).
 
-Réglages : `config.yaml` → `gateway.tool_timeout_seconds`,
+Settings: `config.yaml` → `gateway.tool_timeout_seconds`,
 `agent_llm.max_iterations_per_task`, `max_task_seconds`, `temperature`, etc.
 
-## API principale
+## Main API
 
 ```bash
-# Santé (gateway + moteur)
+# Health (gateway + engine)
 curl http://127.0.0.1:8000/health
 
-# Liste réelle des modèles (503 explicite si le moteur est absent)
+# Real model list (explicit 503 if the engine is absent)
 curl http://127.0.0.1:8000/v1/models
 
-# Chat compatible OpenAI (streaming SSE)
+# OpenAI-compatible chat (SSE streaming)
 curl -N -X POST http://127.0.0.1:8000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-App-Name: pc_app" \
-  -d '{"model":"local","messages":[{"role":"user","content":"Bonjour"}],"stream":true}'
+  -d '{"model":"local","messages":[{"role":"user","content":"Hello"}],"stream":true}'
 
-# Lancer un workflow
+# Launch a workflow
 curl -X POST http://127.0.0.1:8000/chef/run \
   -H "Content-Type: application/json" \
-  -d '{"message":"Résume ce PDF et exporte-le"}'
+  -d '{"message":"Summarize this PDF and export it"}'
 
-# Suivre, annuler, reprendre
+# Track, cancel, resume
 curl http://127.0.0.1:8000/chef/jobs
 curl -X POST http://127.0.0.1:8000/chef/jobs/<id>/cancel
 
-# Registre de capacités
+# Capability registry
 curl "http://127.0.0.1:8000/capabilities?query=video"
 ```
 
-Sécurité locale : CORS limité à `127.0.0.1:8000` ; jeton optionnel
-`GATEWAY_LOCAL_TOKEN` (en-tête `X-Gateway-Token` pour toute requête non-GET).
+Local security: CORS restricted to `127.0.0.1:8000`; optional token
+`GATEWAY_LOCAL_TOKEN` (`X-Gateway-Token` header on every non-GET request).
 
-## Systèmes avancés
+## Advanced systems
 
 ### Computer-use (harness)
 
-`gateway/harness/` — capacités « ordinateur » exposées au même registre :
+`gateway/harness/` — "computer" capabilities exposed to the same registry:
 
-- **Navigateur** (Playwright async) : sessions isolées par mission, navigation,
-  observation DOM, téléchargements approuvés, captures.
-- **Bureau Windows** (UI Automation) : fenêtres, arbre de contrôles, saisie,
-  clics, clavier Unicode, captures.
-- **Système** : espace de travail isolé par mission, exécution `subprocess`
-  sans shell, environnement sur liste blanche, quotas RAM/CPU/disque.
+- **Browser** (async Playwright): per-mission isolated sessions, navigation,
+  DOM observation, approved downloads, screenshots.
+- **Windows desktop** (UI Automation): windows, control tree, input, clicks,
+  Unicode keyboard, screenshots.
+- **System**: per-mission isolated workspace, `subprocess` execution without a
+  shell, whitelisted environment, RAM/CPU/disk quotas.
 
-**Toute action qui modifie l'état exige une approbation humaine**
-(`harness_approve` → jeton à usage unique) en plus de la politique ACOS.
-Chaque action renvoie une observation post-action et un champ `verified`.
-Détails : `HARNESS_PHASE3_STATUS.md`, `HARNESS_PHASE4_STATUS.md`.
+**Every state-modifying action requires human approval**
+(`harness_approve` → single-use token) on top of the ACOS policy. Every action
+returns a post-action observation and a `verified` field. Details:
+`HARNESS_PHASE3_STATUS.md`, `HARNESS_PHASE4_STATUS.md`.
 
-### Boucle revenu, blog, vidéo pro
+### Revenue, blog and pro-video loop
 
-`gateway/agent/revenue.py` + `blog.py` + `video_pro_tools.py` — une boucle
-**mesurable**, pas un outil magique :
+`gateway/agent/revenue.py` + `blog.py` + `video_pro_tools.py` — a
+**measurable loop**, not a magic tool:
 
-- **14 outils revenu** : mandat, profil vérifié, scan d'opportunités (pages
-  publiques, sans contournement d'anti-bot), scoring déterministe, propositions
-  rédigées à partir du profil, encaissements, rapport, revue hebdomadaire.
-- **Blog** : WordPress REST / Ghost Admin / webhook signé — **brouillon par
-  défaut** ; `status="publish"` exige une décision humaine approuvée.
-- **Vidéo pro** : brief LLM → production studio → dossier de preuve (manifeste,
-  SHA-256, ffprobe) → miniature. Relance unique sur panne transitoire.
+- **14 revenue tools**: mandate, verified profile, opportunity scanning
+  (public pages only, no anti-bot bypass), deterministic scoring, proposals
+  written from the profile, payments, report, weekly review.
+- **Blog**: WordPress REST / Ghost Admin / signed webhook — **draft by
+  default**; `status="publish"` requires an approved human decision.
+- **Pro video**: LLM brief → studio production → proof dossier (manifest,
+  SHA-256, ffprobe) → thumbnail. Single retry on transient Chromium/Remotion
+  failure.
 
-Aucun envoi automatique de proposition, de publication ni de paiement.
+No automatic sending of proposals, publications or payments.
 
-### Pipeline vidéo « thème → vidéo »
+### Theme → video pipeline
 
-`youtube/youtube_clipper` (studio, port 3000) — logique MoneyPrinterTurbo
-**réimplémentée** (MIT, repo de référence en lecture seule, jamais exécuté) :
+`youtube/youtube_clipper` (studio, port 3000) — MoneyPrinterTurbo logic
+**re-implemented** (MIT, reference repo kept read-only, never executed):
 
-script LLM → voix TTS **locale** (Piper/Kokoro) → sous-titres (whisper.cpp
-local) → matière libre (Pexels/Pixabay/NASA/…) → montage (Remotion) → MP4 →
-publication optionnelle (`publish: false` par défaut, échec rapporté, jamais
-masqué). Passerelle gateway : `POST :8000/video/pipeline`.
+LLM script → local TTS voice (Piper/Kokoro) → subtitles (local whisper.cpp) →
+stock footage (Pexels/Pixabay/NASA/…) → editing (Remotion) → MP4 → optional
+publishing (`publish: false` by default, failures reported, never hidden).
+Gateway bridge: `POST :8000/video/pipeline`.
 
-## Intégrations tierces
+## Third-party integrations
 
-Sept apps de `integrations/` (chaque mini-serveur expose `/status`, `/jobs`,
-`/create`, `/health` et lit `LLM_BASE_URL`) :
+Seven apps in `integrations/` (each mini-server exposes `/status`, `/jobs`,
+`/create`, `/health` and reads `LLM_BASE_URL`):
 
 `ai-employees` (:3003) · `artemis-job-agent` (:3004) · `infinite-bookshelf`
 (:3005) · `Marketing-Agent-OS` (:3006) · `OpenMAIC` (:3007) · `OpenOutreach`
 (:3008) · `superpowers` (:3009)
 
-> ⚠️ **Toutes sont `enabled: false`** dans `config.yaml` : les wrappers actuels
-> sont des squelettes de démonstration (certaines routes renvoient
-> `simulation: true`). Ne les activer qu'après test réel de leurs 4 routes,
-> puis branchement explicite dans le registre des capacités.
+> ⚠️ **All are `enabled: false`** in `config.yaml`: the current wrappers are
+> demonstration skeletons (some routes return `simulation: true`). Only enable
+> them after a real test of their 4 routes, then an explicit hookup in the
+> capability registry.
 
 ## Tests
 
 ```bat
-python -m pytest smoke -q          :: suite rapide (~15 s)
-python tests/tool_guard_check.py   :: 38 contrôles garde-fous outils
-python tests/agent_durable_check.py:: 14 contrôles runs durables
-python tests/scheduler_check.py    :: 34 contrôles planification
-python tests/memory_check.py       :: 25 contrôles mémoire
-python tests/benchmark_50.py       :: benchmark 50 tâches (rapport JSON)
+python -m pytest smoke -q           :: fast suite (~15 s)
+python tests/tool_guard_check.py    :: 38 tool guardrail checks
+python tests/agent_durable_check.py :: 14 durable-run checks
+python tests/scheduler_check.py     :: 34 scheduler checks
+python tests/memory_check.py        :: 25 memory checks
+python tests/benchmark_50.py        :: 50-task benchmark (JSON report)
 ```
 
-Aucun succès simulé : chaque scénario vérifie l'artefact réel ou la réponse
-finale. Les anciens tests archivés (tag `archive-tests`) ne sont pas relancés.
+No simulated success: every scenario verifies the real artifact or the final
+answer. Archived legacy tests (tag `archive-tests`) are not rerun.
 
-## Arborescence
+## Project structure
 
 ```
 full-app/
-├── launcher.py / start.bat / stop.bat / status.bat   # démarrage canonique
-├── supervisor.py                                     # watchdog externe
-├── config.yaml                                       # source de vérité
-├── gateway/                                          # :8000 — le cœur
-│   ├── server.py            # FastAPI, portail, API OpenAI, jobs
-│   ├── agent/               # chef, planner, workflow, 158 capacités
-│   │   ├── revenue.py / blog.py / video_pro_tools.py # boucle argent
-│   │   └── vault.py / permissions.py / acos.py       # sécurité
-│   └── harness/             # computer-use : browser / desktop / system
-├── pc_app/                   # :8080 — chat, recherche, PDF, OSINT, taskflow
-├── coderr/local-dev-agent/   # :8787 — agent de code (rôles)
-├── edit pdf/pdfsurgeon/      # :5100 — édition/OCR PDF (fonts incluses)
-├── freellmapi/               # :3001 — routeur providers, coffre chiffré
-├── youtube/                  # studio vidéo :3000 + outils node embarqués
-├── postiz/                   # :8002 — réseaux sociaux
-├── integrations/             # 7 apps tierces (désactivées)
-├── manifests/                # description de chaque service (ports, health)
-├── portal/                   # index.html du portail
-├── shared/                   # espace de travail de l'agent (non versionné
-│                             #  sauf shared/ui/ : thèmes)
-├── smoke/ + tests/           # tests et benchmarks
-└── docs/ + *.md              # documentation (voir section suivante)
+├── launcher.py / start.bat / stop.bat / status.bat   # canonical startup
+├── supervisor.py                                     # external watchdog
+├── config.yaml                                       # single source of truth
+├── gateway/                                          # :8000 — the core
+│   ├── server.py            # FastAPI, portal, OpenAI API, jobs
+│   ├── agent/               # chef, planner, workflow, 158 capabilities
+│   │   ├── revenue.py / blog.py / video_pro_tools.py # money loop
+│   │   └── vault.py / permissions.py / acos.py       # security
+│   └── harness/             # computer-use: browser / desktop / system
+├── pc_app/                   # :8080 — chat, search, PDF, OSINT, taskflow
+├── coderr/local-dev-agent/   # :8787 — code agent (roles)
+├── edit pdf/pdfsurgeon/      # :5100 — PDF edit/OCR (fonts included)
+├── freellmapi/               # :3001 — provider router, encrypted vault
+├── youtube/                  # video studio :3000 + bundled node tools
+├── postiz/                   # :8002 — social media
+├── integrations/             # 7 third-party apps (disabled)
+├── manifests/                # service descriptions (ports, health)
+├── portal/                   # portal index.html
+├── shared/                   # agent workspace (not versioned except
+│                             #  shared/ui/: themes)
+├── smoke/ + tests/           # tests and benchmarks
+└── docs/ + *.md              # documentation (see section below)
 ```
 
-## Ce qui n'est jamais dans ce dépôt
+## What is never in this repository
 
-| Exclu | Raison |
+| Excluded | Reason |
 |---|---|
-| `.env`, clés, coffres | secrets |
-| `*.gguf`, `llama_bin/` | modèles et binaires volumineux (règle du projet) |
-| `*.db`, `runtime/`, logs | état et preuves générés |
-| `shared/` (sauf `shared/ui/`) | sorties de l'app : vidéos, PDF, documents, benchmarks |
-| `pc_app/.aider-venv/`, `.venv`, `node_modules/` | environnements virtuels |
-| `pc_app/workspace/`, espaces coderr | fichiers de travail de l'agent |
-| `youtube/youtube_clipper/` | dépôt git séparé (historique propre) |
-| `app a integrer/` | clones de référence en lecture seule |
-| historique git d'auteur | poussé en identité `noreply` (voir `backup-historique-2026-12-23` en local) |
+| `.env`, keys, vaults | secrets |
+| `*.gguf`, `llama_bin/` | large models and binaries (project rule) |
+| `*.db`, `runtime/`, logs | generated state and proofs |
+| `shared/` (except `shared/ui/`) | app outputs: videos, PDFs, documents, benchmarks |
+| `pc_app/.aider-venv/`, `.venv`, `node_modules/` | virtual environments |
+| `pc_app/workspace/`, coderr workspaces | agent working files |
+| `youtube/youtube_clipper/` | separate git repository (own history) |
+| `app a integrer/` | read-only reference clones |
+| git author history | pushed with a `noreply` identity (see local branch `backup-historique-2026-12-23`) |
 
 ## Documentation
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| `AGENTS.md` | **Charte d'architecture** : décisions, inventaire des agents, règles |
-| `ETAT_EXECUTION.md` | État courant mesuré (capacités, preuves, chiffres réels) |
-| `INVENTAIRE.md` / `CAPACITES.md` | Inventaire des apps et capacités |
-| `HARNESS_PHASE*_STATUS.md` | Ordinateur : phases, critères d'acceptation, preuves |
-| `youtube/youtube_clipper/ARCHITECTURE.md` | Studio vidéo (§12 : pipeline thème → vidéo) |
-| `CONNEXIONS.md` / `INTEGRATION.md` | Branchement des apps et intégrations |
-| `KEYS_TODO.md` | Clés restant à obtenir (actions humaines uniquement) |
+| `AGENTS.md` | **Architecture charter**: decisions, agent inventory, rules |
+| `ETAT_EXECUTION.md` | Current measured state (capabilities, proofs, real numbers) |
+| `INVENTAIRE.md` / `CAPACITES.md` | App and capability inventory |
+| `HARNESS_PHASE*_STATUS.md` | Computer-use: phases, acceptance criteria, proofs |
+| `youtube/youtube_clipper/ARCHITECTURE.md` | Video studio (§12: theme → video pipeline) |
+| `CONNEXIONS.md` / `INTEGRATION.md` | App and integration hookup |
+| `KEYS_TODO.md` | Keys still to obtain (human actions only) |
 
-## Limites connues
+## Known limitations
 
-- **Windows uniquement** pour le bureau (UI Automation) et le lanceur.
-- L'isolation du System Engine est « répertoire + environnement + quotas »,
-  **pas** une sandbox noyau : les programmes gardent les droits du compte.
-- Les intégrations tierces sont des squelettes désactivés (voir plus haut).
-- `youtube/_tools/node/node.exe` (83 Mo) dépasse la taille recommandée par
-  GitHub (< 50 Mo) ; acceptable, mais candidat à Git LFS.
-- Aucune licence n'est encore attachée au dépôt : ajoutez-en une avant tout
-  usage tiers.
+- **Windows only** for desktop (UI Automation) and the launcher.
+- System Engine isolation is "directory + environment + quotas", **not** a
+  kernel sandbox: programs keep the account's Windows rights.
+- Third-party integrations are disabled skeletons (see above).
+- `youtube/_tools/node/node.exe` (83 MB) exceeds GitHub's recommended file
+  size (< 50 MB); acceptable, but a candidate for Git LFS.
+- No license is attached to this repository yet: add one before any third-party
+  use.
 
 ---
 
-*Agent local et autonome — transparence d'abord : une absence est dite
-« inconnu » ou « échec », jamais comblée. Voir `IDENTITY.md`.*
+*Local autonomous agent — transparency first: an absence is reported as
+"unknown" or "failure", never papered over. See `IDENTITY.md`.*
