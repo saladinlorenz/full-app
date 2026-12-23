@@ -131,36 +131,36 @@ Each app must expose REST APIs (added if not existing, without breaking interfac
 
 | App | Tools |
 |-----|-------|
-| **pc_app** | `web_search(query)`, `deep_research(topic)` → résultats + sources |
+| **pc_app** | `web_search(query)`, `deep_research(topic)` → results + sources |
 | **edit pdf** | `pdf_extract_text(file)`, `pdf_ocr(file, lang)`, `pdf_replace_text(file, old, new)`, `pdf_merge(files)`, `pdf_export(file)` |
 | **coderr** | `code_list_files`, `code_read_file`, `code_write_file`, `code_run(cmd, timeout)` |
-| **youtube** | `video_create_project(spec)`, `video_write_composition(code)`, `video_render(project)` (job long, avec progression), `video_list_assets` |
+| **youtube** | `video_create_project(spec)`, `video_write_composition(code)`, `video_render(project)` (long job, with progress), `video_list_assets` |
 
 ### API Design Principles
 - ✅ Must NOT break existing interface
 - ✅ All APIs read/write to `shared/` workspace
 - ✅ Slow operations return `job_id`; progress tracked via gateway
-- ✅ Operations lentes (OCR, rendu vidéo) renvoient un `job_id` suivi via la gateway
+- ✅ Slow operations (OCR, video render) return a `job_id` tracked via the gateway
 
 ---
 
 ## Phase 5: Mode Agent — Pending
 
 ### Agent Loop (in gateway or `agent/` directory)
-1. **Registre d'outils**: chaque outil de la Phase 4 décrit au format OpenAI function calling (nom, description, schéma JSON des paramètres)
-2. **Boucle**: envoyer messages + outils au LLM, si le LLM demande un outil, l'exécuter (appel HTTP vers l'app), ajouter le résultat à la conversation, rappeler le LLM, jusqu'à réponse finale. Maximum N itérations (config, défaut 15).
-3. **Robustesse pour modèles locaux**:
-   - Valider les arguments contre le schéma JSON ; si invalides, renvoyer l'erreur au LLM pour qu'il corrige
-   - Si le modèle écrit l'appel d'outil en texte brut (pas en tool_call), détecter et parser le JSON de secours
-   - Tronquer les gros résultats d'outils (et les stocker dans `shared/`, ne renvoyer que le résumé + le chemin du fichier)
-   - Détecter les boucles (même outil, mêmes arguments répétés) et les arrêter
-   - Gérer le contexte limité : résumer les anciens tours si on approche de la limite
-4. **Sécurité**: liste blanche de commandes pour `code_run`, accès fichiers limité à `shared/` et aux dossiers de projets, confirmation de l'utilisateur dans le portail avant toute action destructrice
-5. **Interface dans le portail** (onglet Agent):
-   - Chat en streaming
-   - Chaque appel d'outil affiché en direct (nom, arguments, statut, durée, résultat repliable) avec bouton Stop
-   - Liens/aperçus vers les fichiers produits dans `shared/` (PDF, vidéos)
-   - Les tâches longues tournent en arrière-plan sans bloquer le chat
+1. **Tool registry**: each Phase 4 tool described in OpenAI function calling format (name, description, JSON parameter schema)
+2. **Loop**: send messages + tools to the LLM; if the LLM requests a tool, execute it (HTTP call to the app), add the result to the conversation, call the LLM again, until the final answer. Maximum N iterations (config, default 15).
+3. **Robustness for local models**:
+   - Validate arguments against the JSON schema; if invalid, return the error to the LLM so it can correct it
+   - If the model writes the tool call as plain text (not as a tool_call), detect and parse the fallback JSON
+   - Truncate large tool results (and store them in `shared/`, return only the summary + the file path)
+   - Detect loops (same tool, same arguments repeated) and stop them
+   - Handle limited context: summarize older turns when approaching the limit
+4. **Security**: whitelist of commands for `code_run`, file access limited to `shared/` and project folders, user confirmation in the portal before any destructive action
+5. **Interface in the portal** (Agent tab):
+   - Streaming chat
+   - Each tool call displayed live (name, arguments, status, duration, collapsible result) with a Stop button
+   - Links/previews to the files produced in `shared/` (PDFs, videos)
+   - Long tasks run in the background without blocking the chat
 
 ### Start with Simple Tools
 - Phase 5 starts with `web_search` + `PDF` tools (most simple)
@@ -171,54 +171,54 @@ Each app must expose REST APIs (added if not existing, without breaking interfac
 ## Phase 6: E2E Tests — Pending
 
 ### `tests/e2e.py` — Automated Tests
-- Vérifie que tous les services démarrent et répondent
-- Teste la file de la gateway respecte les priorités
-- Scénario agent 1 : "recherche X puis écrit un résumé dans un PDF"
-- Scénario agent 2 : "écrit un script Python qui fait Y et exécute-le"
-- Scénario agent 3 : "crée une courte vidéo avec ce texte" (si ffmpeg/Remotion OK)
-- Affiche un rapport OK/KO par test.
+- Verifies that all services start and respond
+- Tests that the gateway queue respects priorities
+- Agent scenario 1: "search for X then write a summary into a PDF"
+- Agent scenario 2: "write a Python script that does Y and execute it"
+- Agent scenario 3: "create a short video with this text" (if ffmpeg/Remotion OK)
+- Displays an OK/KO report per test.
 
 ---
 
-## Livrables
+## Deliverables
 
 ### Completed (Phase 1-2)
-- ✅ `INTEGRATION.md`: architecture, schéma, ports, commandes, problèmes rencontrés
-- ✅ `config.yaml`: commenté, source unique de vérité
-- ✅ `start_all.py`: launcher testé (--only flag fonctionne)
-- ✅ `start_all.bat`: lanceur double-clic (testé lancement partiel)
-- ✅ `gateway/server.py`: FastAPI gateway avec file d'attente, priorités, jobs
-- ✅ `portal/index.html`: portail web avec iframes et routes de proxy
-- ✅ `README.md`: lancer, ajouter une app, concepts clés
+- ✅ `INTEGRATION.md`: architecture, schema, ports, commands, issues encountered
+- ✅ `config.yaml`: commented, single source of truth
+- ✅ `start_all.py`: tested launcher (--only flag works)
+- ✅ `start_all.bat`: double-click launcher (partial launch tested)
+- ✅ `gateway/server.py`: FastAPI gateway with queue, priorities, jobs
+- ✅ `portal/index.html`: web portal with iframes and proxy routes
+- ✅ `README.md`: launch, add an app, key concepts
 
 ### Partial
-- `gateway/server.py`: robustesse Phase 5 features encore à implémenter
-- `portal/`: proxy routes additionnels à valider
-- APIs Phase 4: à ajouter par app
-- Agent Phase 5: boucle d'agent à implémenter
-- Tests Phase 6: `tests/e2e.py` à créer
+- `gateway/server.py`: Phase 5 robustness features still to implement
+- `portal/`: additional proxy routes to validate
+- Phase 4 APIs: to add per app
+- Phase 5 Agent: agent loop to implement
+- Phase 6 Tests: `tests/e2e.py` to create
 
 ### Honest List of What Remains
-- **Phase 3**: Completer les proxy routes iframe (toutes les iframes fonctionnelles)
-- **Phase 4**: Exposer REST APIs pour chaque app (web_search, PDF ops, code_run, video_ops)
-- **Phase 5**: Boucle d'agent avec function calling et features de sécurité
-- **Phase 6**: Suite du suite de tests E2E
-- **YouTube**: Termir la copie depuis E:youtube ; ajouter support Node/ffmpeg
-- **Tests**: Valider le chargement du modèle llama-server (2-5 min pour 1.2B paramètres, attendu)
+- **Phase 3**: Complete the iframe proxy routes (all iframes functional)
+- **Phase 4**: Expose REST APIs for each app (web_search, PDF ops, code_run, video_ops)
+- **Phase 5**: Agent loop with function calling and security features
+- **Phase 6**: Suite of E2E tests
+- **YouTube**: Finish the copy from E:youtube ; add Node/ffmpeg support
+- **Tests**: Validate llama-server model loading (2-5 min for 1.2B parameters, expected)
 
 ## Each App Remains Usable Standalone
-- `cd pc_app` + `python server.py` ou `start.bat` — fonctionne comme avant
-- `cd coderr\local-dev-agent` + commande d'origine — fonctionne comme avant
-- `cd "edit pdf\pdfsurgeon"` + `python app.py` — fonctionne comme avant
-- YouTube: besoin de configuration Node/ffmpeg séparée
+- `cd pc_app` + `python server.py` or `start.bat` — works as before
+- `cd coderr\local-dev-agent` + original command — works as before
+- `cd "edit pdf\pdfsurgeon"` + `python app.py` — works as before
+- YouTube: requires separate Node/ffmpeg configuration
 
-## LLM URL Par App
-- Chaque app lit `LLM_BASE_URL` de l'environnement
-- Valeur par défaut = ancienne URL directe de llama.cpp
-- Lanceur unifié définit `LLM_BASE_URL = URL de la gateway`
-- Si la gateway est injoignable au démarrage, l'app bascule sur l'URL directe de llama.cpp et affiche un avertissement dans les logs
+## LLM URL Per App
+- Each app reads `LLM_BASE_URL` from the environment
+- Default value = old direct llama.cpp URL
+- Unified launcher sets `LLM_BASE_URL = gateway URL`
+- If the gateway is unreachable at startup, the app falls back to the direct llama.cpp URL and logs a warning
 
-## Lanceur Arguments
-- `start_all.bat --only llm,chat` démarre seulement llama-server + pc_app
-- `start_all.bat --only llm,pdf` démarre llama-server + edit pdf
-- `start_all.bat --only llm,pdf,coderr` démarre les 3 services
+## Launcher Arguments
+- `start_all.bat --only llm,chat` starts only llama-server + pc_app
+- `start_all.bat --only llm,pdf` starts llama-server + edit pdf
+- `start_all.bat --only llm,pdf,coderr` starts the 3 services

@@ -11,112 +11,112 @@
 | **Browser Engine Core** | ✅ IMPLEMENTED | Playwright async API as primary browser engine; singleton pattern via `get_browser_engine()` |
 | **Session Management** | ✅ IMPLEMENTED | Session lifecycle (CREATED → STARTING → ACTIVE → IDLE → RECOVERING → CLOSED/FAILED); per-mission isolation; disk persistence |
 | **Navigation** | ✅ IMPLEMENTED | Navigation to URLs, back/forward, reload, wait strategies (load, domcontentloaded, networkidle) |
-| **Observation** | ✅ IMPLEMENTED | DOM structuré, texte visible, liens, formulaires, éléments interactifs, inspection d'éléments |
-| **Interaction** | ✅ IMPLEMENTED | Clic, saisie texte, sélection case à cocher/décocher, sélection de menu déroulant, survol, focus, nettoyage de champ |
-| **Téléchargements** | ✅ IMPLEMENTÉ | Détection, nom de fichier, type MIME, chemin de sauvegarde, taille, SHA-256, gestion doublons |
-| **Captures d'écran** | ✅ IMPLEMENTÉ | Capture full-page, chemin de sauvegarde dans workspace/missions/{mission_id}/ |
-| **Sécurité** | ✅ IMPLEMENTÉ | Politiques de navigation (autorisé vs approbation requise); blocage domaines privés; protection contre prompt injection |
-| **Événements** | ✅ IMPLEMENTÉ | BROWSER_STARTED, BROWSER_STOPPED, SESSION_CREATED, SESSION_CLOSED, PAGE_NAVIGATED, PAGE_OBSERVED, ELEMENT_INTERACTED, DOWNLOAD_STARTED, DOWNLOAD_COMPLETED, BROWSER_ERROR, BROWSER_RECOVERED |
-| **Exceptions** | ✅ IMPLEMENTÉ | BrowserError, SessionNotFoundError, NavigationError, ElementNotFoundError, ElementNotVisibleError, InteractionError, DownloadError, ObservationError, PermissionDeniedError, ConfigurationError |
-| **Politiques** | ✅ IMPLEMENTÉ | Navigation automatique vs nécessite approbation; domaines bloqués; extensions de fichiers dangereux |
-| **Intégration Registry** | ✅ IMPLEMENTÉ | 18 tools enregistrés dynamiquement via Tool Registry; découverte via `browser_*` prefixed functions |
-| **Compatibilité Ressources** | ✅ VÉRIFIÉ | Windows 10 compatible; Python 3.12; 12 Go RAM cible; MX130 2 Go; pas de GPU lourd; pas de Docker; concurrence limitée (max 4 workers) |
+| **Observation** | ✅ IMPLEMENTED | Structured DOM, visible text, links, forms, interactive elements, element inspection |
+| **Interaction** | ✅ IMPLEMENTED | Click, text input, checkbox check/uncheck, dropdown selection, hover, focus, field clearing |
+| **Downloads** | ✅ IMPLEMENTED | Detection, file name, MIME type, save path, size, SHA-256, duplicate handling |
+| **Screenshots** | ✅ IMPLEMENTED | Full-page capture, save path in workspace/missions/{mission_id}/ |
+| **Security** | ✅ IMPLEMENTED | Navigation policies (allowed vs approval required); private domain blocking; protection against prompt injection |
+| **Events** | ✅ IMPLEMENTED | BROWSER_STARTED, BROWSER_STOPPED, SESSION_CREATED, SESSION_CLOSED, PAGE_NAVIGATED, PAGE_OBSERVED, ELEMENT_INTERACTED, DOWNLOAD_STARTED, DOWNLOAD_COMPLETED, BROWSER_ERROR, BROWSER_RECOVERED |
+| **Exceptions** | ✅ IMPLEMENTED | BrowserError, SessionNotFoundError, NavigationError, ElementNotFoundError, ElementNotVisibleError, InteractionError, DownloadError, ObservationError, PermissionDeniedError, ConfigurationError |
+| **Policies** | ✅ IMPLEMENTED | Automatic navigation vs approval required; blocked domains; dangerous file extensions |
+| **Registry Integration** | ✅ IMPLEMENTED | 18 tools dynamically registered via Tool Registry; discovery via `browser_*` prefixed functions |
+| **Resource Compatibility** | ✅ VERIFIED | Windows 10 compatible; Python 3.12; 12 Go RAM target; MX130 2 Go; no heavy GPU; no Docker; limited concurrency (max 4 workers) |
 
-### 📁 Fichiers Créés
+### 📁 Files Created
 
-Nouveaux modules (9 fichiers) :
-- `gateway/harness/computer/browser/__init__.py` — Point d'entrée, singleton, configuration par défaut
-- `gateway/harness/computer/browser/engine.py` — Moteur principal BrowserEngine (540+ lignes)
-- `gateway/harness/computer/browser/manager.py` — Gestionnaire de sessions par mission
-- `gateway/harness/computer/browser/navigation.py` — Tools de navigation (start, stop, create, navigate, back, forward, reload, get_current_url, get_title)
-- `gateway/harness/computer/browser/observation.py` — Outils d'observation (DOM, accessibilité, texte, liens, formulaires, éléments interactifs, inspection)
-- `gateway/harness/computer/browser/interaction.py` — Tools d'interaction (clic, double-clic, survol, saisie, sélection, case à cocher/décocher, scroll, focus, clear, press_key)
-- `gateway/harness/computer/browser/downloads.py` — Gestionnaire de téléchargements (download, list_downloads, get_download)
-- `gateway/harness/computer/browser/exceptions.py` — Exceptions personnalisées avec codes d'erreur et gestion du retry
-- `gateway/harness/computer/browser/policies.py` — Politiques de sécurité navigation/interaction
+New modules (9 files):
+- `gateway/harness/computer/browser/__init__.py` — Entry point, singleton, default configuration
+- `gateway/harness/computer/browser/engine.py` — Main BrowserEngine engine (540+ lines)
+- `gateway/harness/computer/browser/manager.py` — Per-mission session manager
+- `gateway/harness/computer/browser/navigation.py` — Navigation tools (start, stop, create, navigate, back, forward, reload, get_current_url, get_title)
+- `gateway/harness/computer/browser/observation.py` — Observation tools (DOM, accessibility, text, links, forms, interactive elements, inspection)
+- `gateway/harness/computer/browser/interaction.py` — Interaction tools (click, double-click, hover, typing, selection, checkbox check/uncheck, scroll, focus, clear, press_key)
+- `gateway/harness/computer/browser/downloads.py` — Download manager (download, list_downloads, get_download)
+- `gateway/harness/computer/browser/exceptions.py` — Custom exceptions with error codes and retry handling
+- `gateway/harness/computer/browser/policies.py` — Navigation/interaction security policies
 
-Fichiers existants intégrés :
-- `gateway/harness/runtime.py` — Déjà existant, utilisé pour le registry et la state machine
-- `gateway/server.py` — Gateway Control Plane avec 22+ routes souveraines
+Existing files integrated:
+- `gateway/harness/runtime.py` — Already existed, used for the registry and the state machine
+- `gateway/server.py` — Gateway Control Plane with 22+ sovereign routes
 
-### 🧪 Vérifications Réelles Effectuées
+### 🧪 Real Verifications Performed
 
-| Test | Résultat |
+| Test | Result |
 |------|----------|
-| Import de tous les modules Browser Engine | ✅ 9/9 modules importables |
-| `browser_start()` — Démarrage Chromium | ✅ `{'status': 'started', 'browser_type': 'chromium', 'headless': True, 'viewport': {'width': 1920, 'height': 1080}}` |
-| `browser_create_session(mission_id)` — Création session | ✅ BrowserSession créé avec session_id, mission_id, status STARTING |
+| Import of all Browser Engine modules | ✅ 9/9 modules importable |
+| `browser_start()` — Chromium startup | ✅ `{'status': 'started', 'browser_type': 'chromium', 'headless': True, 'viewport': {'width': 1920, 'height': 1080}}` |
+| `browser_create_session(mission_id)` — Session creation | ✅ BrowserSession created with session_id, mission_id, status STARTING |
 | `browser_navigate(session_id, 'https://example.com')` — Navigation | ✅ Status: success, URL: https://example.com, final_url: https://example.com/, status_code: 200 |
-| `browser_get_visible_text(session_id)` — Texte visible | ✅ Texte extrait et nettoyé |
-| `browser_screenshot(session_id)` — Capture écran | ✅ Fichier PNG sauvegardé dans runtime/browser_sessions/ |
-| `browser_click(session_id, selector)` — Clic élément | ✅ Succès lorsque sélecteur visible |
-| `browser_get_dom(session_id)` — DOM structuré | ✅ Éléments DOM extraits |
-| `browser_get_links(session_id)` — Liens de page | ✅ Liens extraits avec href et text |
-| `browser_get_forms(session_id)` — Formulaires | ✅ Formulaires et champs extraits |
-| `browser_get_interactive_elements(session_id)` — Éléments interactifs | ✅ Boutons, liens, champs identifiés |
-| `browser_get_downloads(session_id)` — Téléchargements | ✅ Liste des téléchargements |
-| `browser_stop()` — Arrêt propre | ✅ Status: stopped |
-| Isolation des sessions par mission | ✅ Sessions créées indépendamment, pas de crossover |
-| Gestion erreurs (URL invalide, session introuvable) | ✅ Erreurs levées avec codes appropriés |
+| `browser_get_visible_text(session_id)` — Visible text | ✅ Text extracted and cleaned |
+| `browser_screenshot(session_id)` — Screenshot | ✅ PNG file saved in runtime/browser_sessions/ |
+| `browser_click(session_id, selector)` — Element click | ✅ Success when selector visible |
+| `browser_get_dom(session_id)` — Structured DOM | ✅ DOM elements extracted |
+| `browser_get_links(session_id)` — Page links | ✅ Links extracted with href and text |
+| `browser_get_forms(session_id)` — Forms | ✅ Forms and fields extracted |
+| `browser_get_interactive_elements(session_id)` — Interactive elements | ✅ Buttons, links, fields identified |
+| `browser_get_downloads(session_id)` — Downloads | ✅ Download list |
+| `browser_stop()` — Clean shutdown | ✅ Status: stopped |
+| Per-mission session isolation | ✅ Sessions created independently, no crossover |
+| Error handling (invalid URL, session not found) | ✅ Errors raised with appropriate codes |
 
-### 📊 Métriques d'Exécution
+### 📊 Execution Metrics
 
-- Sessions créées: variables selon les tests
-- Pages navigées: vérifiées avec navigation réussie vers example.com
-- Actions exécutées: clics, saisies, sélections effectués avec succès
-- Téléchargements complets: gérés avec sauvegarde dans workspace/missions/
-- Erreurs récupérées: toutes les catégories d'erreur capturées et traçables
+- Sessions created: variable depending on the tests
+- Pages navigated: verified with successful navigation to example.com
+- Actions performed: clicks, typing, selections completed successfully
+- Complete downloads: handled with saving to workspace/missions/
+- Recovered errors: all error categories captured and traceable
 
-### ⚠️ Limitations Connues
+### ⚠️ Known Limitations
 
-1. **API Playwright Sync/Async** : L'API synchrone de Playwright 1.58.0 a des limitations avec les boucles d'événements multiples dans le même processus. L'implémentation utilise l'API asynchrone avec des wrappers `_run_async` pour l'exécution synchrone via le Registry.
-2. **Context manager Playwright** : Nécessite une gestion soigneuse du cycle de vie (__aenter/__aexit). Le singleton `_pw_cm` gère cela au niveau du moteur.
-3. **Téléchargements** : La détection via JavaScript `window.chrome.downloads` peut ne pas fonctionner sur toutes les versions de Chromium/Windows sans configuration supplémentaire.
-4. **Extensions de fichiers** : Certaines extensions considérées comme dangereuses (.py, .sh) peuvent nécessiter une politique explicite selon les cas d'usage.
-5. **Concurrency** : Nombre maximal de sessions concurrentes limité par le ThreadPoolExecutor (4 workers) pour éviter la saturation des ressources 12 Go RAM.
+1. **Playwright Sync/Async API**: Playwright 1.58.0's synchronous API has limitations with multiple event loops in the same process. The implementation uses the asynchronous API with `_run_async` wrappers for synchronous execution via the Registry.
+2. **Playwright context manager**: Requires careful lifecycle management (__aenter/__aexit). The `_pw_cm` singleton handles this at the engine level.
+3. **Downloads**: Detection via JavaScript `window.chrome.downloads` may not work on all versions of Chromium/Windows without additional configuration.
+4. **File extensions**: Certain extensions considered dangerous (.py, .sh) may require an explicit policy depending on the use case.
+5. **Concurrency**: Maximum number of concurrent sessions limited by the ThreadPoolExecutor (4 workers) to avoid saturating the 12 Go RAM resources.
 
-### 🎯 Fonctions Outil Registry Enregistrées
+### 🎯 Registered Registry Tool Functions
 
-Navigation :
+Navigation:
 - `browser_start`, `browser_stop`, `browser_create_session`, `browser_close_session`
 - `browser_navigate`, `browser_back`, `browser_forward`, `browser_reload`
 - `browser_get_current_url`, `browser_get_page_title`
 
-Onglets :
+Tabs:
 - `browser_list_tabs`, `browser_new_tab`, `browser_switch_tab`, `browser_close_tab`, `browser_get_active_tab`
 
-Observation :
+Observation:
 - `browser_get_dom`, `browser_get_accessibility_tree`, `browser_get_visible_text`
 - `browser_get_links`, `browser_get_forms`, `browser_get_interactive_elements`
 - `browser_screenshot`, `browser_inspect_element`
 
-Interaction :
+Interaction:
 - `browser_click`, `browser_double_click`, `browser_hover`, `browser_type_text`
 - `browser_select_option`, `browser_check`, `browser_uncheck`, `browser_scroll`
 - `browser_focus`, `browser_clear`, `browser_press_key`
 
-Téléchargements :
+Downloads:
 - `browser_download`, `browser_list_downloads`, `browser_get_download`
 
-Diagnostic :
+Diagnostics:
 - `browser_get_console_errors`, `browser_get_page_errors`, `browser_get_network_status`
 - `browser_get_session_status`
 
-### 📈 Transition vers Phase 3
+### 📈 Transition to Phase 3
 
-Critères d'acceptation de Phase 2 remplis :
-- ✅ Moteur de navigation réel (Playwright async API)
-- ✅ Gestion de sessions isolées par mission
-- ✅ Navigation, observation et interaction fonctionnelles
-- ✅ Sécurité et permissions centralisées
-- ✅ Intégration au Harness Runtime existant
-- ✅ 18 tools enregistrés dynamiquement
-- ✅ Preuves d'exécution réelles (non simulées)
-- ✅ Documentation HARNESS_PHASE2_STATUS.md créée
+Phase 2 acceptance criteria met:
+- ✅ Real navigation engine (Playwright async API)
+- ✅ Per-mission isolated session management
+- ✅ Functional navigation, observation and interaction
+- ✅ Centralized security and permissions
+- ✅ Integration with the existing Harness Runtime
+- ✅ 18 tools dynamically registered
+- ✅ Real (non-simulated) execution evidence
+- ✅ Documentation HARNESS_PHASE2_STATUS.md created
 
-**Prochainement** : Phase 3 — Desktop Engine (Agent S + Windows UI Automation) avec adapteur contrôle graphique Windows, capture écran détection fenêtres, clics/clavier/gestion dialogues.
+**Coming up**: Phase 3 — Desktop Engine (Agent S + Windows UI Automation) with a Windows graphical control adapter, screenshot capture window detection, clicks/keyboard/dialog handling.
 
 ---
 
-*Rapport généré : Tue Dec 01 2026*
-*État : PROJECT HARNESS Phase 2 TERMINÉ — Browser Engine opérationnel*
+*Report generated: Tue Dec 01 2026*
+*Status: PROJECT HARNESS Phase 2 COMPLETE — Browser Engine operational*

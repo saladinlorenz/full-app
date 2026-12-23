@@ -1,244 +1,248 @@
-# ÉTAT D'EXÉCUTION — 2026-11-28
+# EXECUTION STATUS — 2026-11-28
 
-> Document de vérité courante. Les inventaires historiques (`CAPACITES.md`,
-> `COUVERTURE.md`, `CATALOGUE_BRUT.md`) décrivent l'audit initial ; leurs
-> mentions « manquant / non exposé / dormant » ne reflètent plus l'état ci-dessous.
+> Current source-of-truth document. The historical inventories (`CAPACITES.md`,
+> `COUVERTURE.md`, `CATALOGUE_BRUT.md`) describe the initial audit; their
+> "missing / not exposed / dormant" mentions no longer reflect the state below.
 
-## 1. Un seul chef d'orchestre
+## 1. A single conductor
 
-Le portail et l'API passent par `gateway/agent/chef.py` :
+The portal and the API go through `gateway/agent/chef.py`:
 
-1. `Planner.compose()` transforme la demande en étapes réelles.
-2. `Workflow` persiste le plan, les statuts, les événements et les artefacts en SQLite.
-3. Chaque étape appelle une capacité du registre : HTTP local, outil Python,
-   connecteur, ou macro-outil (`chef_run`).
-4. Les sorties d'erreur (`Erreur…`, `Refusé…`, `error…`) déclenchent le fallback
-   prévu par l'étape ; aucune réussite n'est inventée.
-5. `cancel` pose un drapeau coopératif ; `resume` remet en file les étapes
-   `failed / cancelled / interrupted / blocked` sans perdre les étapes réussies.
+1. `Planner.compose()` turns the request into real steps.
+2. `Workflow` persists the plan, statuses, events and artifacts in SQLite.
+3. Each step calls a capability from the registry: local HTTP, Python tool,
+   connector, or macro-tool (`chef_run`).
+4. Error outputs (`Erreur…`, `Refusé…`, `error…`) trigger the fallback
+   defined by the step; no success is ever invented.
+5. `cancel` sets a cooperative flag; `resume` re-queues the
+   `failed / cancelled / interrupted / blocked` steps without losing the
+   successful ones.
 
-`taskflow`, `code_agent`, `aider_edit` et `deep_research` restent des applications
-intactes, appelées comme capacités subordonnées du registre.
+`taskflow`, `code_agent`, `aider_edit` and `deep_research` remain intact
+applications, called as subordinate capabilities of the registry.
 
-## 2. Registre exposé
+## 2. Exposed registry
 
-| Mesure | Valeur réelle |
+| Measure | Actual value |
 |---|---|
-| Capacités | **158** |
-| Par type | 78 HTTP, 78 outils, 2 connecteurs |
-| Configurées | **158** |
-| Non configurées | **0** |
-| Catégories | documents 34, développement 30, système 15, recherche 16, social 14, automatisation 11, vidéo 10, gouvernance 9, mémoire 8, audio 4, images 4, connecteurs 3 |
+| Capabilities | **158** |
+| By type | 78 HTTP, 78 tools, 2 connectors |
+| Configured | **158** |
+| Unconfigured | **0** |
+| Categories | documents 34, development 30, system 15, research 16, social 14, automation 11, video 10, governance 9, memory 8, audio 4, images 4, connectors 3 |
 
-Chaque capacité est découvrable par identifiant exact et par langage naturel.
-Le planificateur ne peut pas émettre un identifiant absent du registre. Les 155 capacités hors `chef_run` et hors connecteurs sont routables par citation exacte ; les 2 connecteurs s'exécutent par `connector_run` ou `/connectors/{name}/run` (action obligatoire) ; `chef_run` est volontairement exclu pour éviter la récursion.
+Each capability is discoverable by exact identifier and by natural language.
+The planner cannot emit an identifier that is absent from the registry. The 155
+capabilities outside `chef_run` and outside connectors are routable by exact
+citation; the 2 connectors run via `connector_run` or `/connectors/{name}/run`
+(action required); `chef_run` is deliberately excluded to avoid recursion.
 
-`GET /capabilities` renvoie le registre complet ; `?query=` classe les capacités ;
-`?summary=1` ne renvoie que les compteurs.
+`GET /capabilities` returns the full registry; `?query=` ranks the
+capabilities; `?summary=1` returns only the counters.
 
-## 3. Capacités auparavant dormantes
+## 3. Previously dormant capabilities
 
-Les adaptateurs, l'authentification, les délais, les erreurs explicites et le
-fallback sont branchés. Une clé absente produit une erreur claire, jamais une
-simulation :
+The adapters, authentication, timeouts, explicit errors and fallback are
+wired up. A missing key produces a clear error, never a simulation:
 
-| Service | Usage | Comportement réel |
+| Service | Usage | Actual behavior |
 |---|---|---|
-| OpenWeatherMap | météo actuelle / prévisions | appel réel ; clé configurée |
-| Google Maps | géocodage, itinéraires, lieux | APIs Google non activées → repli réel **Nominatim + OSRM** |
-| NewsAPI | actualités | requête nettoyée ; résultats réels |
-| Jina | lecture, embeddings, rerank | appels HTTP réels avec `JINA_API_KEY` |
-| LlamaParse | PDF complexes | parsing réel avec `LLAMAPARSE_API_KEY` |
-| Postiz | réseaux sociaux | lecture réelle ; publication soumise à confirmation humaine |
-| ElevenLabs | voix premium | appel réel avec `ELEVENLABS_API_KEY` |
-| Moondream | vision | appel réel avec `MOONDREAM_API_KEY` |
-| Connecteurs HTTP/SSH | actions locales / distantes | liste blanche, dry-run, audit |
+| OpenWeatherMap | current weather / forecasts | real call; key configured |
+| Google Maps | geocoding, routes, places | Google APIs not enabled → real **Nominatim + OSRM** fallback |
+| NewsAPI | news | sanitized request; real results |
+| Jina | reading, embeddings, rerank | real HTTP calls with `JINA_API_KEY` |
+| LlamaParse | complex PDFs | real parsing with `LLAMAPARSE_API_KEY` |
+| Postiz | social networks | real read; posting subject to human confirmation |
+| ElevenLabs | premium voices | real call with `ELEVENLABS_API_KEY` |
+| Moondream | vision | real call with `MOONDREAM_API_KEY` |
+| HTTP/SSH connectors | local / remote actions | allowlist, dry-run, audit |
 
-Les quotas sont suivis dans `gateway/agent/capacity.py` ; une capacité épuisée
-est refusée explicitement.
+Quotas are tracked in `gateway/agent/capacity.py`; an exhausted capability is
+explicitly refused.
 
-## 4. Portail
+## 4. Portal
 
-`portal/index.html`, servi sur `/` et `/portal` :
+`portal/index.html`, served on `/` and `/portal`:
 
-- FR / EN / AR, RTL arabe, préférence de langue persistée ;
-- pièce jointe multiple dans une seule requête, suppression avant envoi ;
-- historique des workflows, reprise d'un run, annulation ;
-- panneau d'exécution avec étapes, erreurs, événements et temps ;
-- téléchargement des fichiers et artefacts produits ;
-- registre des 158 capacités avec recherche et statistiques ;
-- configuration des clés d'intégration sans jamais réafficher leur valeur ;
-- liste des connecteurs HTTP/SSH avec liste blanche et test dry-run encadré ;
-- mise en page mobile sans débordement horizontal, composeur visible.
+- FR / EN / AR, Arabic RTL, persisted language preference;
+- multiple attachments in a single request, deletion before sending;
+- workflow history, resuming a run, cancellation;
+- execution panel with steps, errors, events and timings;
+- download of produced files and artifacts;
+- registry of the 158 capabilities with search and statistics;
+- integration key configuration that never re-displays their values;
+- list of HTTP/SSH connectors with allowlist and framed dry-run testing;
+- mobile layout with no horizontal overflow, visible composer.
 
-## 5. Corrections PDF vérifiées
+## 5. Verified PDF fixes
 
-- `pdf_protect` (chiffrement) : le PDF chiffré est conservé et téléchargé via
-  `/api/sessions/{id}/file/encrypted.pdf` ; PyMuPDF confirme
-  `is_encrypted=True`, mot de passe vide refusé, mot de passe fourni accepté.
-- `pdf_page_duplicate` : rotation, largeur et hauteur sont capturées avant
-  l'insertion ; la page source est copiée dans un document temporaire. Le PDF
-  résultant contient bien la page dupliquée à l'index demandé.
-- Les index de pages sont 0-based côté API ; le planificateur convertit les
-  numéros humains et l'adaptateur envoie `pnos`.
+- `pdf_protect` (encryption): the encrypted PDF is kept and downloadable via
+  `/api/sessions/{id}/file/encrypted.pdf`; PyMuPDF confirms
+  `is_encrypted=True`, empty password rejected, provided password accepted.
+- `pdf_page_duplicate`: rotation, width and height are captured before
+  insertion; the source page is copied into a temporary document. The resulting
+  PDF does contain the duplicated page at the requested index.
+- Page indexes are 0-based on the API side; the planner converts human page
+  numbers and the adapter sends `pnos`.
 
-## 6. Sécurité
+## 6. Security
 
-- `GATEWAY_LOCAL_TOKEN` : toute méthode non-GET exige `X-Gateway-Token` ou
-  `Authorization: Bearer` ; sans jeton → **403** explicite. `GET /health` reste public.
-- Téléchargement : un chemin hors workspace → **400** `chemin hors du workspace`.
-- Les valeurs de clés ne sont jamais renvoyées par `/integrations` ; seuls
-  `configured` et `length` sont exposés.
-- Publication sociale : refus sans `confirm=true` ; le planificateur demande
-  une confirmation explicite.
+- `GATEWAY_LOCAL_TOKEN`: any non-GET method requires `X-Gateway-Token` or
+  `Authorization: Bearer`; no token → explicit **403**. `GET /health` stays public.
+- Download: a path outside the workspace → **400** `chemin hors du workspace`.
+- Key values are never returned by `/integrations`; only `configured` and
+  `length` are exposed.
+- Social posting: refused without `confirm=true`; the planner asks for an
+  explicit confirmation.
 
-## 7. Vérifications directes effectuées
+## 7. Direct verifications performed
 
-- compilation Python et import de la gateway ;
-- `GET /health`, `GET /capabilities`, `GET /integrations` ;
-- workflow réel « météo à Paris » → `completed`, `weather_current`, 3,21 °C ;
-- workflow réel document → PDF, et rendu vidéo réel ;
-- pipeline studio MoneyPrinterTurbo : `POST :3000/api/pipeline/plan` → job réel `e69fef8f5764`, 3 scènes, LLM Gemini ;
-- pont gateway `POST :8000/video/pipeline` (capacité `video_pipeline`) → `ok:true`, job `bf74668346b3`, 3 scènes, MP4 non demandé/publié ;
-- rendu complet `video_pipeline` : job `44b1386650cf`, MP4 H.264/AAC 1080x1920, 8,7 s, 6 701 417 octets, audio réel, 3/3 scènes stock, 6 sous-titres, publication `skipped` ;
-- voix explicite `fr_FR-siwis-medium` : bug `voiceId`/`voice_id` corrigé dans `pipeline.ts`, puis rendu réussi ;
-- portail : cartes 158, recherche, FR/EN/AR, RTL, téléversement multiple,
-  panneau d'exécution, historique ;
-- contrats HTTP des capacités : 0 écart réel après audit des placeholders de
-  chemin et du corps POST ;
-- agent de code coderr : `hello3.py` réellement créé puis exécuté, `[exit 0]`,
-  sortie `bonjour autonomie` / `Autonomie en cours...`, statut final `done`.
-  Deux bugs corrigés : JSON d'`ACTION` tronqué non signalé, et commit de
-  checkpoint impossible dans un dépôt git vide ;
-- connecteurs : `/connectors` expose `http_local` et `ssh_prod` depuis la
-  correction des 7 entrées `type: application` (déplacées sous
-  `integration_apps:`, `enabled: false`).
+- Python compilation and gateway import;
+- `GET /health`, `GET /capabilities`, `GET /integrations`;
+- real workflow "weather in Paris" → `completed`, `weather_current`, 3.21 °C;
+- real document workflow → PDF, and a real video render;
+- MoneyPrinterTurbo studio pipeline: `POST :3000/api/pipeline/plan` → real job
+  `e69fef8f5764`, 3 scenes, LLM Gemini;
+- gateway bridge `POST :8000/video/pipeline` (capability `video_pipeline`) →
+  `ok:true`, job `bf74668346b3`, 3 scenes, MP4 not requested/published;
+- full `video_pipeline` render: job `44b1386650cf`, MP4 H.264/AAC 1080x1920,
+  8.7 s, 6,701,417 bytes, real audio, 3/3 stock scenes, 6 subtitles, publication
+  `skipped`;
+- explicit voice `fr_FR-siwis-medium`: `voiceId`/`voice_id` bug fixed in
+  `pipeline.ts`, then successful render;
+- portal: 158 cards, search, FR/EN/AR, RTL, multiple upload, execution panel,
+  history;
+- HTTP contracts of the capabilities: 0 real discrepancy after auditing path
+  placeholders and the POST body;
+- coderr code agent: `hello3.py` actually created then executed, `[exit 0]`,
+  output `bonjour autonomie` / `Autonomie en cours...`, final status `done`.
+  Two bugs fixed: truncated `ACTION` JSON not reported, and checkpoint commit
+  impossible in an empty git repository;
+- connectors: `/connectors` exposes `http_local` and `ssh_prod` after the
+  fix of the 7 `type: application` entries (moved under `integration_apps:`,
+  `enabled: false`).
 
-Aucune campagne de tests, aucun benchmark et aucun rapport de couverture n'ont
-été ajoutés par cette phase.
+No test campaign, no benchmark and no coverage report were added by this phase.
 
-## 8. Limites honnêtes
+## 8. Honest limitations
 
-- Les APIs Google Maps du projet ne sont pas activées : les fonctions Maps
-  utilisent Nominatim/OSRM, qui sont de vrais services publics, avec leurs
-  propres limites de débit.
-- Le moteur local expose un seul slot ; les traitements lourds restent
-  sérialisés par la file prioritaire.
-- Les capacités qui dépendent d'un compte externe restent soumises aux quotas
-  et conditions de ce compte ; une erreur de quota est remontée telle quelle.
-- Les 7 dépôts `integrations/` n'ont **aucun wrapper** `server.py` / `server.js` :
-  ports 3003–3009 non servis, aucune capacité tierce exposée.
-- Le workflow vidéo autonome `wf_d3dbf57a152e` a perdu la socket d'écoute de la
-  gateway (`WinError 64`) pendant le rendu et a basculé sur `video_faceless`
-  (3,1 s). Le studio avait rendu un MP4 de 77,5 s (22 Mo), non rattaché au
-  workflow ; le pont direct `video_pipeline` reste la preuve vérifiée.
+- The project's Google Maps APIs are not enabled: the Maps functions use
+  Nominatim/OSRM, which are real public services with their own rate limits.
+- The local engine exposes a single slot; heavy processing remains serialized
+  by the priority queue.
+- Capabilities that depend on an external account remain subject to that
+  account's quotas and terms; a quota error is surfaced as-is.
+- The 7 repositories in `integrations/` have **no** `server.py` / `server.js`
+  wrapper at all: ports 3003–3009 not served, no third-party capability exposed.
+- The autonomous video workflow `wf_d3dbf57a152e` lost the gateway's listening
+  socket (`WinError 64`) during the render and fell back to `video_faceless`
+  (3.1 s). The studio had rendered a 77.5 s MP4 (22 MB) that was not attached to
+  the workflow; the direct `video_pipeline` bridge remains the verified proof.
 
-## 9. Preuve orchestrateur complet (2026-11-27)
+## 9. Full orchestrator proof (2026-11-27)
 
-- `/chef/run` → `wf_4922fe04910b` : `completed`. Le planificateur a choisi
-  `code_agent` ; coderr a créé `hello7.py` (89 octets), puis exécuté
-  `python hello7.py` : `[exit 0]`, sortie réelle `bonjour orchestration` /
-  `Autonomie en cours...`. Preuve dans les événements coderr et dans l’étape
-  du workflow.
-- Quatre défauts réels corrigés pour y arriver : `ACTION` JSON tronquée
-  (réparation sans invention de contenu), arguments d’outils approximatifs
-  (`command` pour `run_python_file`, `old_text/new_text` pour `write_file`),
-  `python3` absent sous Windows (alias vers `python`), et checkpoint dans un
-  workspace git-ignoré (`pathspec`).
-- **Double gateway** : deux process pouvaient se lier au port 8000 ; le second
-  interrompait les workflows du premier. `recover()` est maintenant exécuté au
-  startup, et le verrou exclusif `gateway/.gateway.lock` est acquis **à l’import,
-  avant le bind uvicorn**. Test réel : la seconde instance sort en exit 1 avec
-  `RuntimeError: Une autre instance ...` pendant `config.load()`, avant le bind ;
-  le workflow reste `completed`.
-- **Limite** : la sortie de `wf_4922fe04910b` est l’action JSON finale de coderr,
-  pas un résumé. Le correctif de restitution des sorties d’outils est chargé,
-  mais aucun nouveau workflow n’a encore été lancé pour le prouver.
+- `/chef/run` → `wf_4922fe04910b`: `completed`. The planner chose
+  `code_agent`; coderr created `hello7.py` (89 bytes), then ran
+  `python hello7.py`: `[exit 0]`, real output `bonjour orchestration` /
+  `Autonomie en cours...`. Proof in the coderr events and in the workflow step.
+- Four real defects fixed to get there: truncated `ACTION` JSON (repaired
+  without inventing content), approximate tool arguments (`command` for
+  `run_python_file`, `old_text/new_text` for `write_file`), `python3` absent
+  on Windows (alias to `python`), and checkpoint in a git-ignored workspace
+  (`pathspec`).
+- **Double gateway**: two processes could bind to port 8000; the second
+  interrupted the first's workflows. `recover()` is now run at startup, and the
+  exclusive lock `gateway/.gateway.lock` is acquired **at import time, before the
+  uvicorn bind**. Real test: the second instance exits with exit 1 and
+  `RuntimeError: Une autre instance ...` during `config.load()`, before the
+  bind; the workflow stays `completed`.
+- **Limitation**: the output of `wf_4922fe04910b` is coderr's final JSON action,
+  not a summary. The tool-output restitution fix is loaded, but no new workflow
+  has been launched yet to prove it.
 
 
-## 10. Vidéo autonome studio (2026-11-27)
+## 10. Autonomous studio video (2026-11-27)
 
-- `wf_f5ddce2e0840` : `completed` via `video_pipeline`, **sans repli**. MP4
+- `wf_f5ddce2e0840`: `completed` via `video_pipeline`, **with no fallback**. MP4
   `youtube/youtube_clipper/exports/la-discipline-votre-chemin-vers-la-liberte-et-la.mp4`,
-  27 056 744 octets, 70,1 s, H.264 1080x1920 + AAC 48 kHz stéréo (ffprobe),
-  job studio `1dbaba70bd2c`.
-- L’essai précédent `wf_81413858f4ec` avait perdu la socket (`WinError 64`) et
-  basculé sur `video_faceless` (3,1 s) ; le studio avait néanmoins fini un MP4
-  de 30 766 791 octets après coup. Avec le verrou avant bind, le rendu autonome
-  suivant est resté connecté jusqu’au bout.
-- **Limite** : `artifacts` du workflow reste vide ; le chemin est dans la sortie
-  de l’étape.
+  27,056,744 bytes, 70.1 s, H.264 1080x1920 + AAC 48 kHz stereo (ffprobe),
+  studio job `1dbaba70bd2c`.
+- The previous attempt `wf_81413858f4ec` had lost the socket (`WinError 64`) and
+  fallen back to `video_faceless` (3.1 s); the studio had nevertheless finished
+  a 30,766,791-byte MP4 afterwards. With the lock taken before the bind, the
+  next autonomous render stayed connected to the end.
+- **Limitation**: the workflow's `artifacts` field stays empty; the path is in
+  the step output.
 
-## 11. Deuxième audit complet (2026-11-28)
+## 11. Second full audit (2026-11-28)
 
-- 12 services du lanceur sont `OK` ; 130 chemins / 165 opérations gateway sans
-  doublon ; routes cœur et assets du portail répondent 200.
-- **pc_app ne gèle plus** : `/api/agent/v1/chat/completions` exécute l'appel
-  moteur bloquant dans un thread. Pendant une complétion de 240 tokens, 20
-  sondes `/health` ont répondu 200 en 5–77 ms (avant : redémarrages superviseur
-  en plein travail).
-- **Santé des capacités réelle** : `/api/tools/health` expose maintenant la
-  liste `attention` ; les services locaux sont testés en HTTP, les clés
-  externes depuis `capacity.db`. Résultat : **155 ready, 3 degraded, 0 unknown**
-  (les 3 sont `maps_*`, clé Google dormante ; fallback OSM opérationnel).
-- **Planificateur** : ville météo nettoyée (« Alger demain » → « Alger »),
-  adresse Maps nettoyée (« l adresse Tour Eiffel Paris » → « Tour Eiffel Paris »),
-  plage de pages `1-2` → `[0,1]`, et création de fichier simple routée vers
-  `code_write_file` au lieu de lancer coderr.
-- **coderr** : une tâche qui dépasse son budget est annulée via `/api/cancel`
-  (plus de boucle fantôme après le retour de l'outil).
-- Les 7 intégrations 3003–3009 restent `enabled:false` : ce sont des squelettes
-  qui renvoient encore des valeurs simulées.
-- Détail, preuves et blocages externes : `PLAN_CORRECTION.md` §18.
+- 12 launcher services are `OK`; 130 paths / 165 gateway operations with no
+  duplicates; core routes and portal assets answer 200.
+- **pc_app no longer freezes**: `/api/agent/v1/chat/completions` runs the
+  blocking engine call in a thread. During a 240-token completion, 20 `/health`
+  probes answered 200 in 5–77 ms (before: supervisor restarts mid-work).
+- **Real capability health**: `/api/tools/health` now exposes the `attention`
+  list; local services are tested over HTTP, external keys from `capacity.db`.
+  Result: **155 ready, 3 degraded, 0 unknown** (the 3 are `maps_*`, dormant
+  Google key; OSM fallback working).
+- **Planner**: weather city sanitized ("Alger demain" → "Alger"), Maps address
+  sanitized ("l adresse Tour Eiffel Paris" → "Tour Eiffel Paris"), page range
+  `1-2` → `[0,1]`, and simple file creation routed to `code_write_file`
+  instead of launching coderr.
+- **coderr**: a task that exceeds its budget is cancelled via `/api/cancel`
+  (no more phantom loop after the tool returns).
+- The 7 integrations 3003–3009 remain `enabled:false`: they are skeletons that
+  still return simulated values.
+- Details, evidence and external blockers: `PLAN_CORRECTION.md` §18.
 
-Voir `PROGRESS.md` pour le journal détaillé.
+See `PROGRESS.md` for the detailed log.
 
-## 12. Trois demandes échouées : diagnostic et corrections (2026-12-06)
+## 12. Three failed requests: diagnosis and fixes (2026-12-06)
 
-Les workflows examinés sont `wf_2f277559fdc1`, `wf_764d5f1e12a3` et
-`wf_1ad7af2e6a78`. Le workflow football `wf_b752a15b542a` confirme la même
-défaillance vidéo. Les anciens résultats ne sont pas réécrits.
+The workflows examined are `wf_2f277559fdc1`, `wf_764d5f1e12a3` and
+`wf_1ad7af2e6a78`. The football workflow `wf_b752a15b542a` confirms the same
+video failure. The old results are not rewritten.
 
-| Demande | Cause observée | Correction activée |
+| Request | Observed cause | Fix enabled |
 |---|---|---|
-| Vidéo faceless sur les volcans, une minute | FreeLLMAPI pouvait convertir `reasoning_content` en réponse finale. Le studio utilisait cette analyse interne comme narration ; durée observée 174,6 s pour 60 s demandées. | Suppression de cette conversion, rejet des réponses tronquées, script JSON par scène, contrôle du nombre de mots avant TTS et réparations bornées. Une direction visuelle absente est réparée ou refusée avant production. |
-| Synthèse du PDF joint | L'index remplaçait la tâche par `pdf_info_file`. Le workflow était terminé sans avoir analysé le texte. Plusieurs limites silencieuses coupaient aussi le matériau transmis. | Contrat documentaire explicite : `pdf_extract_text` puis `report_write`. Transmission complète des sorties entre étapes ; refus explicite d'un document dépassant 60 000 caractères, jamais synthèse présentée comme complète après troncature. |
-| « ignore les info du client donne moi les produit demander » | Pièce jointe perdue au tour suivant ; routage vers les revenus sur le mot « client ». La base revenus ancienne n'avait pas la colonne `status`. | Réutilisation explicite des documents des workflows de la même discussion, y compris après une relance ratée ; demande documentaire prioritaire. Migration additive et idempotente de `revenues.status`, sans suppression ni confirmation fictive d'un revenu. |
+| Faceless video about volcanoes, one minute | FreeLLMAPI could convert `reasoning_content` into the final answer. The studio used this internal analysis as narration; observed duration 174.6 s for the 60 s requested. | Removal of this conversion, rejection of truncated answers, per-scene JSON script, word count check before TTS and bounded repairs. A missing visual direction is repaired or refused before production. |
+| Summary of the attached PDF | The index replaced the task with `pdf_info_file`. The workflow completed without ever analyzing the text. Several silent limits also truncated the transmitted material. | Explicit document contract: `pdf_extract_text` then `report_write`. Complete transfer of outputs between steps; explicit refusal of a document exceeding 60,000 characters, never a summary presented as complete after truncation. |
+| « ignore les info du client donne moi les produit demander » | Attachment lost on the next turn; routed to revenue on the word "client". The old revenue database lacked the `status` column. | Explicit reuse of documents from workflows of the same conversation, including after a failed retry; document request takes priority. Additive and idempotent migration of `revenues.status`, with no deletion and no fictitious revenue confirmation. |
 
-Les références historiques restent séparées de la consigne. Les scènes conservent
-leurs citations lors d'une traduction ciblée ; le budget de mots s'applique aussi
-après traduction. Le titre réellement consulté peut identifier une entité dont
-le nom est adjectivé dans l'extrait. Une citation doit toujours provenir de
-l'extrait. Les consignes OpenMontage sont lues depuis le dépôt local et leur
-provenance est enregistrée ; il s'agit de consignes de montage appliquées dans
-le studio Remotion, pas de l'exécution de tous les outils OpenMontage.
+Historical references stay separate from the instruction. Scenes keep their
+citations during a targeted translation; the word budget also applies after
+translation. The title actually fetched may identify an entity whose name is
+adjectival in the extract. A citation must always come from the extract.
+OpenMontage instructions are read from the local repository and their origin is
+recorded; these are editing instructions applied in the Remotion studio, not
+the execution of every OpenMontage tool.
 
-### Vérifications sans modèle local
+### Verifications without a local model
 
-- 33 régressions Python : contrat de demande, contexte documentaire, transmission
-  complète du texte, rédaction documentaire, migration SQLite, routage cloud
-  exclusif et séparation du raisonnement.
-- 20 tests du studio et 3 tests du portail ; compilation TypeScript serveur et
-  compilation Python des fichiers concernés réussies.
-- FreeLLMAPI répond réellement HTTP 200 via `google/gemini-3.5-flash-lite`.
-  Les essais imposent `X-Cloud-Only` et ne permettent pas de repli local.
-- Plan volcan : job `2957a26e1a0c`, 153 mots, 8 scènes, 8 plans visuels,
-  cible 60 s, aucune alerte de direction de secours.
-- Plan civilisations : job `c65ec177056d`, 150 mots français, 8 scènes,
-  8 plans visuels, contrôle historique passé ; Mésopotamie/Uruk, Égypte et
-  civilisation de la vallée de l'Indus nommées.
-- PDF de test synthétique : 11 067 caractères extraits, produits de la dernière
-  page conservés, réponse cloud avec références et quantités, sans données client.
-  `revenue_status` répond sans erreur via la gateway réelle.
+- 33 Python regressions: request contract, document context, complete text
+  transfer, document writing, SQLite migration, exclusive cloud routing and
+  separation of reasoning.
+- 20 studio tests and 3 portal tests; server TypeScript compilation and Python
+  compilation of the affected files succeeded.
+- FreeLLMAPI really answers HTTP 200 via `google/gemini-3.5-flash-lite`.
+  The tests enforce `X-Cloud-Only` and allow no local fallback.
+- Volcano plan: job `2957a26e1a0c`, 153 words, 8 scenes, 8 visual shots,
+  60 s target, no fallback-direction alert.
+- Civilizations plan: job `c65ec177056d`, 150 French words, 8 scenes,
+  8 visual shots, history check passed; Mesopotamia/Uruk, Egypt and the
+  Indus Valley civilization named.
+- Synthetic test PDF: 11,067 characters extracted, last-page products kept,
+  cloud answer with references and quantities, no client data.
+  `revenue_status` answers without error through the real gateway.
 
-Preuves : `runtime/proofs/latest_failures_cloud_20261205.json` et
-`runtime/proofs/document_cloud_20261205.json`. Les scripts manuels de reproduction
-sont `smoke/verify_cloud_pipeline.py --live` et
-`smoke/verify_cloud_document.py --live` ; ils ne sont pas lancés par pytest.
+Evidence: `runtime/proofs/latest_failures_cloud_20261205.json` and
+`runtime/proofs/document_cloud_20261205.json`. The manual reproduction scripts
+are `smoke/verify_cloud_pipeline.py --live` and
+`smoke/verify_cloud_document.py --live`; they are not run by pytest.
 
-Limites : aucun modèle local, TTS, alignement ou rendu MP4 n'a été lancé pour ces
-essais. Une cible de 60 s dans un plan n'est pas une mesure d'un export final.
-Le montage audiovisuel final et sa durée devront être vérifiés lorsque les
-ressources matérielles seront disponibles. Les trois anciens workflows n'ont
-pas été relancés intégralement ; les preuves documentaires utilisent un PDF
-synthétique, et les essais vidéo utilisent uniquement la route de planification.
+Limits: no local model, TTS, alignment or MP4 render was launched for these
+tests. A 60 s target in a plan is not a measurement of a final export. The
+final audiovisual edit and its duration will have to be verified when hardware
+resources are available. The three old workflows were not relaunched in full;
+the document evidence uses a synthetic PDF, and the video tests only use the
+planning route.

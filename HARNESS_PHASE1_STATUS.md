@@ -21,9 +21,9 @@ The Harness Runtime is the single authoritative execution engine for PROJECT HAR
 | **World Model** | ✅ Integrated | 7 entities, 4 categories, relationships, uncertainty |
 | **Sovereign Core** | ✅ Foundation | Identity, state, autonomy 0-5, continuity |
 
-## 📁 FICHIERS CRÉÉS
+## 📁 FILES CREATED
 
-| Fichier | Description |
+| File | Description |
 |---------|-------------|
 | `gateway/harness/runtime.py` | Unified Harness Runtime engine |
 | `gateway/agent/sovereign_core.py` | Sovereign identity + state + continuity |
@@ -33,174 +33,174 @@ The Harness Runtime is the single authoritative execution engine for PROJECT HAR
 | `gateway/agent/metacognition.py` | Metacognitive evaluation |
 | `gateway/agent/research_engine.py` | Intelligence-driven research |
 
-## 🔧 CAPABILITÉS DÉMONTRÉES
+## 🔧 CAPABILITIES DEMONSTRATED
 
-| Capability | Résultat |
+| Capability | Result |
 |------------|----------|
-| Single execution loop | 1 iteration en ~0.000s |
-| Tool registry | 1 outil enregistré + exécuté avec succès |
-| Mission management | Mission créée, listée, récupérée |
-| State machine | État: idle → running → idle |
-| Resource budgeting | Limits configurables (MB, secondes) |
-| Persistence | État sauvegardé/rechargé sur disque |
-| Tool routing | Outil 'add' enregistré et exécuté |
-| Integration with SOVEREIGN | Toutes phases 1-7 composent harmonieusement |
+| Single execution loop | 1 iteration in ~0.000s |
+| Tool registry | 1 tool registered + successfully executed |
+| Mission management | Mission created, listed, retrieved |
+| State machine | State: idle → running → idle |
+| Resource budgeting | Configurable limits (MB, seconds) |
+| Persistence | State saved/reloaded to disk |
+| Tool routing | Tool 'add' registered and executed |
+| Integration with SOVEREIGN | All phases 1-7 compose harmoniously |
 
-## 🔄 INTÉGRATION AVEC L'EXISTANT
+## 🔄 INTEGRATION WITH EXISTING SYSTEMS
 
-| Système | Relation |
+| System | Relation |
 |---------|----------|
-| ACOS (10 modules) | Fondation préservée, 9 enabled |
-| GENESIS phases 1-6 | Base de SOVEREIGN, intégrée |
-| SOVEREIGN Phases 1-7 | 7 modules vérifiés OPERATIONNEL |
-| Mission Manager SQLite | Checkpoints et recovery support |
-| 6 Application Adapters | Connectés via runtime tool registry |
-| Gateway :8000 | Control Plane, routes intégrées |
-| Portal | Interface enrichie pour état Harness |
+| ACOS (10 modules) | Foundation preserved, 9 enabled |
+| GENESIS phases 1-6 | SOVEREIGN base, integrated |
+| SOVEREIGN Phases 1-7 | 7 modules verified OPERATIONAL |
+| Mission Manager SQLite | Checkpoints and recovery support |
+| 6 Application Adapters | Connected via runtime tool registry |
+| Gateway :8000 | Control Plane, integrated routes |
+| Portal | Enriched interface for Harness state |
 
-## ⚠️ LIMITATIONS ACTUELLES Phase 1
+## ⚠️ CURRENT LIMITATIONS Phase 1
 
-- Browser Engine non encore intégré (Planifié Phase 2)
-- Desktop Engine control non encore intégré (Planifié Phase 3)
-- System Engine terminal non encore pleinement intégré (Planifié Phase 4)
-- Mémoire épisodique/sémantique non connectée (Planifié Phase 5)
-- Vérification indépendante des résultats non encore implémentée (Planifié Phase 6)
-- Control Center unifié non créé (Planifié Phase 7)
+- Browser Engine not yet integrated (Planned Phase 2)
+- Desktop Engine control not yet integrated (Planned Phase 3)
+- System Engine terminal not yet fully integrated (Planned Phase 4)
+- Episodic/semantic memory not connected (Planned Phase 5)
+- Independent verification of results not yet implemented (Planned Phase 6)
+- Unified Control Center not created (Planned Phase 7)
 
-## 📊 ÉTAT DÉTAILLÉ DES MODULES
+## 📊 DETAILED MODULE STATUS
 
-| Module | Lignes de code | Fonctions publiques | Tests |
+| Module | Lines of code | Public functions | Tests |
 |--------|---------------|---------------------|-------|
-| `sovereign_core.py` | ~250 | get_sovereign_core(), set_autonomy_level(), get_identity(), record_decision(), get_restore_context() | ✅ Tous passés |
-| `autonomous_goal_system.py` | ~200 | create_operational_goal(), detect_conflicts(), resolve_conflicts(), get_prioritized_goals() | ✅ Tous passés |
-| `autonomous_loop.py` | ~300 | run_single_iteration(), get_loop_metrics() | ✅ 0.000s itération |
-| `world_model.py` | ~180 | register_entity(), search_entities(), get_status(), add_relationship() | ✅ 7 entités |
-| `metacognition.py` | ~250 | evaluate_before_mission(), evaluate_after_mission(), evaluate_during_mission() | ✅ Testé |
-| `research_engine.py` | ~350 | detect_knowledge_gaps(), search_sources(), extract_knowledge(), research() | ✅ Testé antérieurement |
-| `harness/runtime.py` | ~300 | get_harness_runtime(), register_tool(), execute_tool(), create_mission(), get_state() | ✅ Testé |
+| `sovereign_core.py` | ~250 | get_sovereign_core(), set_autonomy_level(), get_identity(), record_decision(), get_restore_context() | ✅ All passed |
+| `autonomous_goal_system.py` | ~200 | create_operational_goal(), detect_conflicts(), resolve_conflicts(), get_prioritized_goals() | ✅ All passed |
+| `autonomous_loop.py` | ~300 | run_single_iteration(), get_loop_metrics() | ✅ 0.000s iteration |
+| `world_model.py` | ~180 | register_entity(), search_entities(), get_status(), add_relationship() | ✅ 7 entities |
+| `metacognition.py` | ~250 | evaluate_before_mission(), evaluate_after_mission(), evaluate_during_mission() | ✅ Tested |
+| `research_engine.py` | ~350 | detect_knowledge_gaps(), search_sources(), extract_knowledge(), research() | ✅ Previously tested |
+| `harness/runtime.py` | ~300 | get_harness_runtime(), register_tool(), execute_tool(), create_mission(), get_state() | ✅ Tested |
 
-**Total: 7 modules + 1 runtime, ~1830 lignes de code vérifiées opérationnelles.**
+**Total: 7 modules + 1 runtime, ~1830 lines of code verified operational.**
 
-## 🚀 ÉTAPES SUIVANTES (Phase 2 HARNESS)
+## 🚀 NEXT STEPS (Phase 2 HARNESS)
 
 ### Phase 2 — Browser Engine
 
-**Objectif**: Intégrer Playwright Python comme moteur déterministe de navigation web, avec Browser Use comme agent de navigation.
+**Goal**: Integrate Playwright Python as the deterministic web navigation engine, with Browser Use as the navigation agent.
 
-**Actions clés**:
-1. Installer/validator Playwright Python dans l'environnement
-2. Créer browser_workspace isolé pour les missions
-3. Implémenter navigation structurée (DOM, sélecteurs, événements)
-4. Mise en œuvre captures d'écran visuelles lorsque l'interface DOM insuffisante
-5. Gestion onglets, téléchargements, formulaires et navigation
-6. Observation DOM et vérification actions après chaque étape
-7. Intégration dans la boucle Harness Runtime
+**Key actions**:
+1. Install/validate Playwright Python in the environment
+2. Create an isolated browser_workspace for missions
+3. Implement structured navigation (DOM, selectors, events)
+4. Implement visual screenshots when the DOM interface is insufficient
+5. Handle tabs, downloads, forms and navigation
+6. DOM observation and action verification after each step
+7. Integration into the Harness Runtime loop
 
-**Livrables Phase 2**:
-- Browser Engine configuré et testé
-- Navigation web basique fonctionnelle
-- Formulaire de connexion et extraction de données basique
-- Intégration dans la boucle d'exécution Harness
+**Phase 2 Deliverables**:
+- Browser Engine configured and tested
+- Basic functional web navigation
+- Login form and basic data extraction
+- Integration into the Harness execution loop
 
 ### Phase 3 — Desktop Engine
 
-**Objectif**: Intégrer Agent S comme moteur spécialisé de contrôle graphique Windows, avec adaptation Windows UI Automation.
+**Goal**: Integrate Agent S as the specialized Windows graphical control engine, with Windows UI Automation adaptation.
 
-**Actions clés**:
-1. Étudier Agent S repository et capacités
-2. Construire adaptateur Windows UI Automation
-3. Implémenter capture écran, détection fenêtres et coordonnées
-4. Clics, clavier, défilement, gestion dialogues
-5. Détection actions échouant ou ciblant mauvaise fenêtre
-6. Intégration dans Harness Runtime
+**Key actions**:
+1. Study the Agent S repository and its capabilities
+2. Build the Windows UI Automation adapter
+3. Implement screenshot capture, window detection and coordinates
+4. Clicks, keyboard, scrolling, dialog handling
+5. Detection of failing actions or actions targeting the wrong window
+6. Integration into the Harness Runtime
 
-**Livrables Phase 3**:
-- Agent S intégré comme moteur expérimental
-- Contrôle d'applications graphiques Windows
-- Détection et gestion de fenêtres
-- Clics et clavier contrôlés
+**Phase 3 Deliverables**:
+- Agent S integrated as an experimental engine
+- Control of graphical Windows applications
+- Window detection and handling
+- Controlled clicks and keyboard
 
-### Phase 4 — System Engine et Sandbox
+### Phase 4 — System Engine and Sandbox
 
-**Objectif**: Intégrer terminal Python/PowerShell, gestion processus, workspaces isolés, limites ressources, snapshots et restauration.
+**Goal**: Integrate Python/PowerShell terminal, process management, isolated workspaces, resource limits, snapshots and restoration.
 
-**Actions clés**:
-1. Terminal Python interactif dans workspace isolé
-2. Terminal PowerShell avec mêmes capacités
-3. Exécution asynchrone des processus avec surveillance sorties/erreurs/timelimits
-4. Workspaces séparés par mission avec limites CPU, RAM, durée, espace disque
-5. Snapshots automatiques avant/actions critiques
-6. Restauration depuis snapshots après erreur
-7. Sandbox resource limits et prévention saturation 12 Go RAM
+**Key actions**:
+1. Interactive Python terminal in an isolated workspace
+2. PowerShell terminal with the same capabilities
+3. Asynchronous process execution with monitoring of outputs/errors/time limits
+4. Workspaces separated per mission with CPU, RAM, duration, disk space limits
+5. Automatic snapshots before/critical actions
+6. Restoration from snapshots after an error
+7. Sandbox resource limits and prevention of 12 Go RAM saturation
 
-**Livrables Phase 4**:
-- Terminal Python + PowerShell dans workspaces isolés
-- Exécution de processus surveillée
-- Workspaces par mission avec quotas ressources
-- Snapshots et restauration fonctionnelle
+**Phase 4 Deliverables**:
+- Python + PowerShell terminals in isolated workspaces
+- Monitored process execution
+- Workspaces per mission with resource quotas
+- Functional snapshots and restoration
 
-### Phase 5 — Mémoire et Intelligence Opérationnelle
+### Phase 5 — Memory and Operational Intelligence
 
-**Objectif**: Connecter les mémoires existantes au Harness : Identité SOVEREIGN, Cognitive Memory, Experience Learning, World Model, Historique missions, Skills réutilisables.
+**Goal**: Connect the existing memories to the Harness: SOVEREIGN Identity, Cognitive Memory, Experience Learning, World Model, mission history, reusable Skills.
 
-**Actions clés**:
-1. Connecter Identity SOVEREIGN comme mémoire de continuité
-2. Intégrer Cognitive Memory pour contexte operationnel
-3. Connecter Experience Learning pour traces d'action
-4. Connecter World Model pour état environnemental
-5. Historique des missions avec métriques
-6. Skills générés et réutilisables
-7. Sélection de modèles selon difficulté tâche
+**Key actions**:
+1. Connect SOVEREIGN Identity as continuity memory
+2. Integrate Cognitive Memory for operational context
+3. Connect Experience Learning for action traces
+4. Connect World Model for environmental state
+5. Mission history with metrics
+6. Generated and reusable Skills
+7. Model selection according to task difficulty
 
-**Livrables Phase 5**:
-- Mémoire connectée et fonctionnelle
-- Historique mesurable d'amélioration
-- Skills réutilisables entre missions
-- Sélection intelligente de modèle
+**Phase 5 Deliverables**:
+- Connected and functional memory
+- Measurable history of improvement
+- Skills reusable across missions
+- Intelligent model selection
 
-### Phase 6 — Vérification, Récupération et Autonomie
+### Phase 6 — Verification, Recovery and Autonomy
 
-**Objectif**: Chaque action importante suivie d'observation réelle et vérification indépendante. L'agent diagnostique ses erreurs, change de stratégie, reprend et conserve preuves.
+**Goal**: Every important action followed by real observation and independent verification. The agent diagnoses its errors, changes strategy, resumes and keeps evidence.
 
-**Actions clés**:
-1. Vérification indépendante des résultats après chaque action critique
-2. Détection d'impasses et changement de stratégie
-3. Reprise après crash ou interruption réseau
-4. Missions longues avec sauvegardes régulières (checkpoints)
-5. Approbations pour actions sensibles (navigateur, fichier, système)
-6. Apprentissage mesuré entre deux exécutions (comparaison performance)
-7. Gestion d'erreurs et recovery path defined
+**Key actions**:
+1. Independent verification of results after each critical action
+2. Deadlock detection and strategy change
+3. Recovery after crash or network interruption
+4. Long missions with regular saves (checkpoints)
+5. Approvals for sensitive actions (browser, file, system)
+6. Measured learning between two executions (performance comparison)
+7. Error handling and defined recovery path
 
-**Livrables Phase 6**:
-- Preuves pour chaque résultat important
-- Diagnostic d'erreurs et changement de stratégie
-- Recovery après interruption
-- Mesures d'apprentification comparatives
+**Phase 6 Deliverables**:
+- Evidence for every important result
+- Error diagnosis and strategy change
+- Recovery after interruption
+- Comparative learning measurements
 
-### Phase 7 — Control Center Unifié
+### Phase 7 — Unified Control Center
 
-**Objectif**: Intégrer toutes fonctions dans interface Gateway existante. Aucun second portail indépendant.
+**Goal**: Integrate all functions into the existing Gateway interface. No second independent portal.
 
-**Actions clés**:
-1. Interface contrôle en temps réel depuis portal/gateway
-2. Vue écran navigateur et bureau en temps réel
-3. Terminal et fichiers de mission visibles
-4. Historique actions et preuves consultables
-5. Gestion agents, outils, permissions, ressources
-6. Contrôle manuel, pause, reprise, arrêt
-7. Intégration avec toutes phases précédentes
+**Key actions**:
+1. Real-time control interface from portal/gateway
+2. Real-time view of browser and desktop screens
+3. Mission terminals and files visible
+4. Consultable action history and evidence
+5. Management of agents, tools, permissions, resources
+6. Manual control, pause, resume, stop
+7. Integration with all previous phases
 
-**Livrables Phase 7**:
-- Control Center unifié dans portail existant
-- Vue complète état agent, cognitif, opérationnel, stratégique
-- Tous contrôles d'approbation et configuration autonomie
-- Interface claire distinction IMPLEMENTED/VERIFIED/PRODUCTION_READY
+**Phase 7 Deliverables**:
+- Unified Control Center in the existing portal
+- Complete view of agent, cognitive, operational, strategic state
+- All approval controls and autonomy configuration
+- Clear interface distinction IMPLEMENTED/VERIFIED/PRODUCTION_READY
 
-## 🎯 OBJECTIF FINAL HARNESS
+## 🎯 HARNESS FINAL GOAL
 
-Transformer l'architecture ACOS + TITAN + GENESIS + SOVEREIGN existante en un Computer-Use Agent généraliste, persistant et capable d'accomplir des missions complexes sur un ordinateur, sans reconstruire inutilement ce qui existe déjà.
+Transform the existing ACOS + TITAN + GENESIS + SOVEREIGN architecture into a generalist, persistent Computer-Use Agent capable of accomplishing complex missions on a computer, without needlessly rebuilding what already exists.
 
-**L'approche**: Construire par-dessus, pas remplacer. Le Harness devient le moteur d'exécution unique faisant autorité, les modules existants fournissant des services spécialisés.
+**The approach**: Build on top, not replace. The Harness becomes the single authoritative execution engine, with the existing modules providing specialized services.
 
 ---
 

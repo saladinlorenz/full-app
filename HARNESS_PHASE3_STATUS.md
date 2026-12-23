@@ -1,146 +1,146 @@
-# HARNESS — Phase 3 : Desktop Engine (état vérifié)
+# HARNESS — Phase 3: Desktop Engine (verified status)
 
-> Date : 2026-12-01 — Machine : Windows 10 10.0.17763, Python 3.12.10, 1920×1080.
-> Ce document ne décrit que ce qui a été **exécuté et mesuré**. Les éléments
-> non vérifiés sont dans « Limitations restantes ».
+> Date: 2026-12-01 — Machine: Windows 10 10.0.17763, Python 3.12.10, 1920×1080.
+> This document only describes what has been **executed and measured**. Unverified
+> items are listed under "Remaining limitations".
 
-## 1. Résultat
+## 1. Result
 
-Le moteur bureau Windows est **opérationnel et branché au Harness Runtime**
-(`gateway/harness/runtime.py`), lui-même branché au registre d'outils unique de
-la gateway (`TOOL_REGISTRY`) et exécuté par `_execute_tool_impl`.
+The Windows desktop engine is **operational and connected to the Harness Runtime**
+(`gateway/harness/runtime.py`), which is itself connected to the gateway's single
+tool registry (`TOOL_REGISTRY`) and executed by `_execute_tool_impl`.
 
-- **56 outils Harness** exposés (28 navigateur + 22 bureau + 6 gouvernance),
-  sur **214 outils** au total dans `GET /tools`.
-- **Aucun second agent, aucune seconde boucle** : `_execute_tool_impl` route vers
+- **56 Harness tools** exposed (28 browser + 22 desktop + 6 governance),
+  out of **214 tools** total in `GET /tools`.
+- **No second agent, no second loop**: `_execute_tool_impl` routes to
   `harness_tools.execute(...)` via `asyncio.to_thread`, `mission_id = namespace`.
-- Deux portes de sécurité cumulatives :
-  1. **Permissions centrales ACOS** (`ACOS.permissions.gate`) dans `/tools/run` ;
-  2. **Politique Harness** (jeton d'approbation à usage unique, 10 min, lié à
-     l'outil + mission + hachage exact des arguments).
+- Two cumulative security gates:
+  1. **Central ACOS permissions** (`ACOS.permissions.gate`) in `/tools/run`;
+  2. **Harness policy** (single-use approval token, 10 min, linked to
+     the tool + mission + exact hash of the arguments).
 
-## 2. Choix techniques (après analyse de l'existant)
+## 2. Technical choices (after analyzing the existing code)
 
-| Option | Verdict | Raison mesurée |
+| Option | Verdict | Measured reason |
 |---|---|---|
-| **Windows UI Automation** (`uiautomation` 2.0.29 + `comtypes`) | **Retenu** | Déjà installé ; arbre de contrôles réel ; interactions structurées (ValuePattern, Invoke) ; zéro cloud, zéro GPU |
-| **Agent S** (agent graphique piloté par VLM) | Écarté comme moteur principal | Exige un VLM (cloud payant ou modèle local lourd) ; incompatible avec « aucune API payante, aucun modèle lourd imposé » et la MX130 2 Go. Reste une piste expérimentale optionnelle |
-| `pywinauto` | Écarté | **Absent** de l'environnement ; `uiautomation` couvre le même besoin sans installation |
-| Clics par coordonnées | **Dernier recours** | Utilisés seulement via `desktop_click` explicite ; le chemin par défaut est structuré (`desktop_set_text`, `desktop_click_element`) |
+| **Windows UI Automation** (`uiautomation` 2.0.29 + `comtypes`) | **Selected** | Already installed; real control tree; structured interactions (ValuePattern, Invoke); zero cloud, zero GPU |
+| **Agent S** (VLM-driven graphical agent) | Rejected as the main engine | Requires a VLM (paid cloud or heavy local model); incompatible with "no paid API, no heavy model imposed" and the MX130 2 Go. Remains an optional experimental avenue |
+| `pywinauto` | Rejected | **Absent** from the environment; `uiautomation` covers the same need without installation |
+| Coordinate-based clicks | **Last resort** | Used only via explicit `desktop_click`; the default path is structured (`desktop_set_text`, `desktop_click_element`) |
 
-## 3. Preuves d'exécution réelles
+## 3. Real execution evidence
 
-### 3.1 Démonstration canonique (appel direct au Runtime)
+### 3.1 Canonical demonstration (direct call to the Runtime)
 
 `python smoke/harness_phase3_demo.py` → `ok: true`, `failures: []`
-Rapport : `runtime/harness/phase3_demo_report.json`
+Report: `runtime/harness/phase3_demo_report.json`
 
-| Étape | Preuve mesurée |
+| Step | Measured evidence |
 |---|---|
-| `desktop_status` | `uiautomation: true`, version 2.0.29, écran 1920×1080 |
-| `desktop_launch("notepad")` | application réelle lancée, PID suivi, fenêtre détectée par PID |
-| `desktop_element_tree` | **26 nœuds UIA** réels, dont 1 `EditControl` |
-| `desktop_set_text` (ValuePattern) | `verified: true`, relecture `ValuePattern` = texte écrit |
-| `desktop_get_element` | relecture indépendante contenant `HARNESS Phase 3` |
-| `desktop_click_element` | **6 `MenuItemControl`** trouvés, clic structuré sur « Fichier » → `verified: true` |
+| `desktop_status` | `uiautomation: true`, version 2.0.29, screen 1920×1080 |
+| `desktop_launch("notepad")` | real application launched, PID tracked, window detected by PID |
+| `desktop_element_tree` | **26 real UIA nodes**, including 1 `EditControl` |
+| `desktop_set_text` (ValuePattern) | `verified: true`, `ValuePattern` re-read = written text |
+| `desktop_get_element` | independent re-read containing `HARNESS Phase 3` |
+| `desktop_click_element` | **6 `MenuItemControl` found**, structured click on "Fichier" → `verified: true` |
 | `desktop_press_key("ctrl+end")` | `verified: true` |
-| `desktop_observe` + `desktop_screenshot` | PNG 1920×1080, SHA-256 enregistré |
-| `desktop_close_window` | dialogue « Ne pas enregistrer » traité, `verified: true` |
-| `desktop_close_session` | session fermée, PIDs terminés |
+| `desktop_observe` + `desktop_screenshot` | PNG 1920×1080, SHA-256 recorded |
+| `desktop_close_window` | "Don't Save" dialog handled, `verified: true` |
+| `desktop_close_session` | session closed, PIDs terminated |
 
-### 3.2 Intégration Control Plane (HTTP, gateway :8000)
+### 3.2 Control Plane integration (HTTP, gateway :8000)
 
-| Appel | Résultat réel |
+| Call | Actual result |
 |---|---|
-| `GET /tools` | 214 outils, dont 56 `browser_* / desktop_* / harness_*` |
-| `POST /tools/run {"harness_verify"}` | Python 3.12.10, **Chromium 145.0.7632.6**, uiautomation OK, disque 414 Go libres |
-| `POST /tools/run {"desktop_status"}` | `uiautomation: true`, 8 fenêtres, PID premier plan réel |
-| `browser_start → create_session → navigate(example.com) → get_text → screenshot → close_session → stop` | `status_code 200`, titre `Example Domain`, 911 caractères, PNG 37 368 o SHA-256 `262b4aa4…`, arrêt propre |
-| `desktop_launch("notepad")` via HTTP | PID 19316, handle 10552526, fenêtre réelle |
-| `desktop_set_text` via HTTP (avec `harness_approve`) | `verified: true`, relecture `Preuve Phase 3 via la gateway (HTTP)` |
+| `GET /tools` | 214 tools, of which 56 `browser_* / desktop_* / harness_*` |
+| `POST /tools/run {"harness_verify"}` | Python 3.12.10, **Chromium 145.0.7632.6**, uiautomation OK, 414 Go free disk |
+| `POST /tools/run {"desktop_status"}` | `uiautomation: true`, 8 windows, real foreground PID |
+| `browser_start → create_session → navigate(example.com) → get_text → screenshot → close_session → stop` | `status_code 200`, title `Example Domain`, 911 characters, PNG 37 368 bytes SHA-256 `262b4aa4…`, clean shutdown |
+| `desktop_launch("notepad")` via HTTP | PID 19316, handle 10552526, real window |
+| `desktop_set_text` via HTTP (with `harness_approve`) | `verified: true`, re-read `Preuve Phase 3 via la gateway (HTTP)` |
 | `desktop_close_window` via HTTP | `verified: true` |
-| Porte centrale ACOS | `browser_stop` d'abord **refusé** (`requires_approval`, requête `perm-…`), puis autorisé après alignement de la métadonnée de risque dans `capabilities.TOOL_META` |
+| Central ACOS gate | `browser_stop` first **refused** (`requires_approval`, request `perm-…`), then allowed after aligning the risk metadata in `capabilities.TOOL_META` |
 
-### 3.3 Journal (source de vérité des preuves)
+### 3.3 Log (source of truth for the evidence)
 
-`runtime/harness/harness.db` — **289 événements**, 6 artefacts, 1 erreur
-historique (`click_element` avant correctif de l'API `uiautomation`, corrigée).
-Événements typés : `DESKTOP_APP_LAUNCHED`, `DESKTOP_INPUT`, `DESKTOP_DIALOG`,
+`runtime/harness/harness.db` — **289 events**, 6 artifacts, 1 historical
+error (`click_element` before the `uiautomation` API fix, since fixed).
+Typed events: `DESKTOP_APP_LAUNCHED`, `DESKTOP_INPUT`, `DESKTOP_DIALOG`,
 `DESKTOP_OBSERVED`, `DESKTOP_SCREENSHOT`, `DESKTOP_SESSION_OPENED/CLOSED`,
 `APPROVAL_ISSUED`, `BROWSER_STARTED/STOPPED`, `PAGE_NAVIGATED`, `ARTIFACT_CREATED`.
 
-Artefacts vérifiés présents sur disque :
+Verified artifacts present on disk:
 `runtime/harness/desktop_screenshots/demo-phase3-desktop/phase3_final.png`
-(179 601 o, SHA-256 `e8459b9b…`),
+(179 601 bytes, SHA-256 `e8459b9b…`),
 `runtime/harness/screenshots/demo-phase2-http/phase2_http.png`
-(37 368 o, SHA-256 `262b4aa4…`).
+(37 368 bytes, SHA-256 `262b4aa4…`).
 
-## 4. Garanties par construction
+## 4. Guarantees by construction
 
-| Exigence | Implémentation |
+| Requirement | Implementation |
 |---|---|
-| Un seul agent central | `gateway/harness/runtime.py::execute` appelé par `_execute_tool_impl` ; pas de boucle propre |
-| Interactions structurées | `ValuePattern.SetValue`, clic `Invoke` par nom/type UIA, recherche récursive de contrôles ; coordonnées = dernier recours explicite |
-| Observation après action | Chaque outil mutant renvoie `observation` (fenêtre active, fenêtres, capture) + `verified` |
-| Isolation par mission | `DesktopSession` (PIDs/fenêtres/actions) ; dossiers `desktop_screenshots/<mission>` ; `close_session` ne tue que les PIDs lancés par la mission |
-| Fenêtres / dialogues | `wait_for_window` (sondage UIA borné), `close_window` gère « Ne pas enregistrer » (5 langues), vérification par `IsWindow` **et** processus |
-| Timeouts / blocages | Timeouts par outil (`TOOL_TIMEOUTS`), `asyncio.wait_for` dans `_execute_tool_func`, `_run` borné à 120 s |
-| Reprise | `harness_recover` : sessions orphelines, temp, jetons expirés |
-| Permissions | Porte ACOS + jeton Harness usage unique lié outil/mission/args |
-| Zéro service payant | Playwright/UIA/psutil/Pillow uniquement, tous locaux |
+| A single central agent | `gateway/harness/runtime.py::execute` called by `_execute_tool_impl`; no loop of its own |
+| Structured interactions | `ValuePattern.SetValue`, `Invoke` click by UIA name/type, recursive control lookup; coordinates = explicit last resort |
+| Post-action observation | Every mutating tool returns `observation` (active window, windows, capture) + `verified` |
+| Per-mission isolation | `DesktopSession` (PIDs/windows/actions); `desktop_screenshots/<mission>` directories; `close_session` only kills PIDs launched by the mission |
+| Windows / dialogs | `wait_for_window` (bounded UIA polling), `close_window` handles "Don't Save" (5 languages), verification via `IsWindow` **and** process |
+| Timeouts / blocking | Per-tool timeouts (`TOOL_TIMEOUTS`), `asyncio.wait_for` in `_execute_tool_func`, `_run` bounded at 120 s |
+| Recovery | `harness_recover`: orphan sessions, temp, expired tokens |
+| Permissions | ACOS gate + single-use Harness token linked to tool/mission/args |
+| Zero paid services | Playwright/UIA/psutil/Pillow only, all local |
 
-## 5. Fichiers
+## 5. Files
 
-Créés :
+Created:
 - `gateway/harness/__init__.py`, `events.py`, `policies.py`, `runtime.py`, `tools.py`
 - `gateway/harness/computer/browser/{__init__,engine,tools}.py`
 - `gateway/harness/computer/desktop/{__init__,engine,tools}.py`
 - `smoke/harness_phase3_demo.py`
 
-Modifiés :
-- `gateway/server.py` — import Harness, groupe `TOOL_REGISTRY["harness"]`,
-  dispatch dans `_execute_tool_impl`, contextes `harness`, timeouts, routes
+Modified:
+- `gateway/server.py` — Harness import, `TOOL_REGISTRY["harness"]` group,
+  dispatch in `_execute_tool_impl`, `harness` contexts, timeouts, routes
   `/harness/status|tools|events|sessions|verify|recover|approve`.
-- `gateway/agent/capabilities.py` — `TOOL_META` des 56 outils Harness
-  (catégorie + risque réels, pour la porte centrale).
+- `gateway/agent/capabilities.py` — `TOOL_META` for the 56 Harness tools
+  (real category + risk, for the central gate).
 
-## 6. Dépendances
+## 6. Dependencies
 
-Aucune installation ajoutée. Déjà présentes et utilisées :
+No new installation. Already present and used:
 `playwright` (Chromium 145.0.7632.6), `uiautomation` 2.0.29, `comtypes`,
-`psutil`, `Pillow`. Aucun service cloud, aucune clé, aucun modèle local lourd.
+`psutil`, `Pillow`. No cloud service, no API key, no heavy local model.
 
-## 7. Limitations restantes (honnêtes)
+## 7. Remaining limitations (honest)
 
-1. Le moteur bureau exige une **session Windows interactive** (poste utilisateur).
-   En session de service (session 0) ou RDP déconnecté, la capture et UIA peuvent
-   échouer : c'est signalé par `ok:false` + erreur, jamais simulé.
-2. Les applications sans arborescence UIA (canvas, jeux, clients custom) ne
-   exposent pas leurs contrôles : seul `desktop_click` par coordonnées reste
-   possible, avec vérification par capture.
-3. Aucune analyse d'image (VLM/OCR) n'est branchée volontairement : la
-   vérification repose sur UIA (valeur relue, handle, PID, liste de fenêtres).
-4. `desktop_type` envoie des événements Unicode globaux : si le focus change
-   entre le `SetFocus` et la frappe, le texte peut aller ailleurs. La relecture
-   UIA détecte ce cas (`verified:false`) mais ne le prévient pas.
-5. Sessions navigateur limitées à 6 actives ; un seul moteur Chromium partagé.
-6. `browser_download` exige une approbation et refuse les extensions exécutables ;
-   il ne remplace pas un gestionnaire de téléchargement complet.
-7. Le journal conserve une erreur historique antérieure au correctif
-   `click_element` (transparence, pas de purge).
+1. The desktop engine requires an **interactive Windows session** (user desktop).
+   In a service session (session 0) or a disconnected RDP session, capture and UIA may
+   fail: this is reported as `ok:false` + error, never simulated.
+2. Applications without a UIA tree (canvas, games, custom clients) do not
+   expose their controls: only coordinate-based `desktop_click` remains
+   possible, with screenshot verification.
+3. No image analysis (VLM/OCR) is wired in by design: verification relies
+   on UIA (value re-read, handle, PID, window list).
+4. `desktop_type` sends global Unicode events: if focus changes
+   between `SetFocus` and typing, the text may go elsewhere. The UIA
+   re-read detects this case (`verified:false`) but does not warn about it.
+5. Browser sessions limited to 6 active; a single shared Chromium engine.
+6. `browser_download` requires approval and refuses executable extensions;
+   it does not replace a full-fledged download manager.
+7. The log keeps a historical error from before the `click_element`
+   fix (transparency, no purging).
 
-## 8. Critères d'acceptation Phase 3
+## 8. Phase 3 acceptance criteria
 
-| Critère | État |
+| Criterion | Status |
 |---|---|
-| Lancer une application réelle et identifier sa fenêtre | ✅ (PID + handle + arbre UIA) |
-| Interagir avec plusieurs éléments (menu, champ) | ✅ (clic UIA « Fichier », `EditControl`) |
-| Saisir du texte | ✅ (ValuePattern + `verified`) |
-| Effectuer une action et observer le résultat | ✅ (`press_key`, observation + capture) |
-| Fermer proprement (dialogue compris) | ✅ (`Ne pas enregistrer`, `IsWindow=false`) |
-| Isolation par mission | ✅ (DesktopSession, PIDs suivis) |
-| Approbation humaine des actions sensibles | ✅ (jeton usage unique + porte ACOS) |
-| Intégration effective au Harness Runtime | ✅ (route HTTP + `/tools/run` + journal) |
+| Launch a real application and identify its window | ✅ (PID + handle + UIA tree) |
+| Interact with multiple elements (menu, field) | ✅ (UIA click on "Fichier", `EditControl`) |
+| Enter text | ✅ (ValuePattern + `verified`) |
+| Perform an action and observe the result | ✅ (`press_key`, observation + capture) |
+| Close cleanly (including dialog) | ✅ ("Don't Save", `IsWindow=false`) |
+| Per-mission isolation | ✅ (DesktopSession, PIDs tracked) |
+| Human approval for sensitive actions | ✅ (single-use token + ACOS gate) |
+| Effective integration with the Harness Runtime | ✅ (HTTP route + `/tools/run` + log) |
 
-**Phase 3 : TERMINÉE et vérifiée.** La Phase 4 n'est pas démarrée ; ses critères
-d'entrée sont dans `HARNESS_PHASE4_TRANSITION.md`.
+**Phase 3: COMPLETE and verified.** Phase 4 has not been started; its entry
+criteria are in `HARNESS_PHASE4_TRANSITION.md`.

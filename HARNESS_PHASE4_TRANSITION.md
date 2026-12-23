@@ -1,87 +1,87 @@
-# HARNESS — Transition Phase 3 → Phase 4 (System Engine)
+# HARNESS — Phase 3 → Phase 4 transition (System Engine)
 
-> Date : 2026-12-01. Les critères d'entrée ci-dessous ont été **revérifiés et
-> remplis** avant tout code. La Phase 4 est maintenant **démarrée** : l'état
-> réel, les preuves et les limites sont dans `HARNESS_PHASE4_STATUS.md`.
-> Ce document reste la référence des critères d'entrée et du périmètre.
+> Date: 2026-12-01. The entry criteria below were **re-verified and met**
+> before any code. Phase 4 is now **started**: the actual
+> state, evidence and limits are in `HARNESS_PHASE4_STATUS.md`.
+> This document remains the reference for the entry criteria and scope.
 
-## 1. Critères d'entrée (tous remplis)
+## 1. Entry criteria (all met)
 
-| # | Critère | Preuve |
+| # | Criterion | Evidence |
 |---|---|---|
-| 1 | Desktop Engine exécute des actions réelles | `smoke/harness_phase3_demo.py` → `ok:true` |
-| 2 | Chaque action produit une observation + vérification | champ `verified` + `observation` dans chaque réponse |
-| 3 | Actions sensibles sous approbation humaine | jetons `ap_…` usage unique + porte ACOS (`perm-…`) |
-| 4 | Isolation par mission | `DesktopSession`, dossiers par mission, PIDs suivis |
-| 5 | Reprise après blocage | `harness_recover` (sessions orphelines, temp, jetons) |
-| 6 | Intégration au Runtime unique | `/tools`, `/tools/run`, `/harness/*`, journal `harness.db` |
-| 7 | Aucune dépendance payante/cloud | Playwright, UIA, psutil, Pillow uniquement |
+| 1 | Desktop Engine performs real actions | `smoke/harness_phase3_demo.py` → `ok:true` |
+| 2 | Every action produces an observation + verification | `verified` + `observation` fields in every response |
+| 3 | Sensitive actions under human approval | single-use `ap_…` tokens + ACOS gate (`perm-…`) |
+| 4 | Per-mission isolation | `DesktopSession`, per-mission folders, tracked PIDs |
+| 5 | Recovery after blocking | `harness_recover` (orphan sessions, temp, tokens) |
+| 6 | Integration with the single Runtime | `/tools`, `/tools/run`, `/harness/*`, `harness.db` log |
+| 7 | No paid/cloud dependency | Playwright, UIA, psutil, Pillow only |
 
-## 2. Périmètre Phase 4 (System Engine)
+## 2. Phase 4 scope (System Engine)
 
-Objectif : exécuter des commandes et programmes locaux dans un **workspace isolé
-par mission**, avec quotas et preuves, sans jamais contourner la porte de
-permissions.
+Goal: execute local commands and programs in a **workspace isolated per
+mission**, with quotas and evidence, never bypassing the permission
+gate.
 
-### 2.1 Composants prévus
+### 2.1 Planned components
 
 - `gateway/harness/computer/system/engine.py`
-  - exécution `subprocess` avec `shell=False`, argv explicite ;
-  - `cwd` forcé dans `runtime/harness/workspaces/<mission_id>/` ;
-  - env restreint (pas de secrets d'environnement transmis) ;
-  - capture stdout/stderr bornée, code retour, durée, arbre de processus ;
-  - timeout dur + kill de l'arbre (`psutil`).
+  - `subprocess` execution with `shell=False`, explicit argv;
+  - `cwd` forced into `runtime/harness/workspaces/<mission_id>/`;
+  - restricted env (no environment secrets passed through);
+  - bounded stdout/stderr capture, return code, duration, process tree;
+  - hard timeout + tree kill (`psutil`).
 - `gateway/harness/computer/system/tools.py`
   - `system_run`, `system_status`, `system_workspace`, `system_list_files`,
     `system_write_file`, `system_read_file`, `system_runs`, `system_kill`
-    (l'historique persistant `system_runs` remplace `system_read_output` ;
-    la liste des processus se lit dans `system_runs`/`system_status`, donc
-    `system_list_processes` n'a pas été dupliqué).
-- Politique (`policies.py` déjà en place) :
-  - liste blanche d'exécutables, refus des motifs destructeurs,
-    approbation obligatoire pour tout `system_run`.
-- Quotas (12 Go RAM, MX130 2 Go) :
-  - 1 exécution lourde par mission, 2 en parallèle global ;
-  - plafonds CPU/RAM surveillés par `psutil`, arrêt au dépassement ;
-  - espace disque minimal vérifié avant lancement.
+    (the persistent `system_runs` history replaces `system_read_output`;
+    the process list is read in `system_runs`/`system_status`, therefore
+    `system_list_processes` was not duplicated).
+- Policy (`policies.py` already in place):
+  - executable whitelist, refusal of destructive patterns,
+    mandatory approval for any `system_run`.
+- Quotas (12 Go RAM, MX130 2 Go):
+  - 1 heavy run per mission, 2 in global parallel;
+  - CPU/RAM ceilings monitored by `psutil`, stop on exceed;
+  - minimal disk space checked before launch.
 
-### 2.2 Invariants à préserver
+### 2.2 Invariants to preserve
 
-1. Un seul point d'entrée : `harness/runtime.execute` → `system_tools.execute`.
-2. Aucune valeur simulée : une commande refusée ou échouée renvoie
-   `ok:false` + `stderr` réel.
-3. Les 56 outils Phase 2/3 restent inchangés et fonctionnels.
-4. Les applications, adapters et modules SOVEREIGN existants ne sont pas touchés.
-5. Les actions sensibles restent soumises à **deux** portes (ACOS + Harness).
+1. A single entry point: `harness/runtime.execute` → `system_tools.execute`.
+2. No simulated value: a refused or failed command returns
+   `ok:false` + real `stderr`.
+3. The 56 Phase 2/3 tools remain unchanged and functional.
+4. The existing applications, adapters and SOVEREIGN modules are not touched.
+5. Sensitive actions remain subject to **two** gates (ACOS + Harness).
 
-## 3. Critères d'acceptation Phase 4 (à remplir avant Phase 5)
+## 3. Phase 4 acceptance criteria (to be met before Phase 5)
 
-| # | Critère | Mesure attendue |
+| # | Criterion | Expected measurement |
 |---|---|---|
-| 1 | Exécuter un script Python dans un workspace mission | fichier créé, code retour 0, sortie capturée |
-| 2 | Refus d'une commande destructrice | `decision:"denied"`, aucun effet de bord |
-| 3 | Approbation obligatoire | sans jeton → `requires_approval` ; avec jeton → exécution |
-| 4 | Isolation | un script ne voit pas les fichiers d'une autre mission |
-| 5 | Timeout réel | processus tué, `ok:false`, durée mesurée |
-| 6 | Preuve journalisée | événements `SYSTEM_EXEC_STARTED/COMPLETED/FAILED` |
-| 7 | Quotas | dépassement RAM/CPU → arrêt + raison explicite |
-| 8 | Intégration HTTP | `/tools/run {"system_run"}` fonctionne avec la porte ACOS |
+| 1 | Execute a Python script in a mission workspace | file created, return code 0, output captured |
+| 2 | Refusal of a destructive command | `decision:"denied"`, no side effect |
+| 3 | Mandatory approval | no token → `requires_approval`; with token → execution |
+| 4 | Isolation | a script cannot see another mission's files |
+| 5 | Real timeout | process killed, `ok:false`, measured duration |
+| 6 | Logged evidence | `SYSTEM_EXEC_STARTED/COMPLETED/FAILED` events |
+| 7 | Quotas | RAM/CPU exceed → stop + explicit reason |
+| 8 | HTTP integration | `/tools/run {"system_run"}` works with the ACOS gate |
 
-> **État au 2026-12-01** : les 8 critères sont mesurés et remplis — preuves
-> exactes (run ids, sorties, quotas) dans `HARNESS_PHASE4_STATUS.md` §3.
+> **Status as of 2026-12-01**: the 8 criteria are measured and met — exact
+> evidence (run ids, outputs, quotas) in `HARNESS_PHASE4_STATUS.md` §3.
 
-## 4. Risques identifiés
+## 4. Identified risks
 
-| Risque | Mitigation prévue |
+| Risk | Planned mitigation |
 |---|---|
-| Évasion de répertoire (`..`, chemins absolus) | résolution + `is_relative_to(workspace)` obligatoire |
-| Fuite de secrets via environnement | env reconstruit en liste blanche |
-| Processus orphelins | kill de l'arbre + `reap` au démarrage |
-| Saturation disque/RAM | quotas + contrôle avant lancement |
-| Confusion « sandbox » | documenter clairement : isolation de répertoire + quotas, **pas** une VM |
+| Directory escape (`..`, absolute paths) | resolution + mandatory `is_relative_to(workspace)` |
+| Secret leak via environment | env rebuilt from a whitelist |
+| Orphan processes | tree kill + `reap` at startup |
+| Disk/RAM saturation | quotas + check before launch |
+| "sandbox" confusion | document clearly: directory + quota isolation, **not** a VM |
 
-## 5. Ce qui n'entre PAS dans la Phase 4
+## 5. What is NOT part of Phase 4
 
-- Aucune machine virtuelle, aucun conteneur (directive AGENTS.md).
-- Aucun service cloud, aucune API payante.
-- Aucune modification des binaires, `.gguf` ou de llama.cpp.
+- No virtual machine, no container (AGENTS.md directive).
+- No cloud service, no paid API.
+- No modification of binaries, `.gguf` or llama.cpp.
